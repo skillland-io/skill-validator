@@ -21,13 +21,13 @@ jobs:
           gh api "$PR_URL" --jq '.body // ""' > body.md
           python3 - <<'EOF'
           import re
-          footer = re.compile(r"Generated (by|with) \[?Claude Code|claude\.ai/code/session_|^\s*_?Requested by \*\*|claude-projects-attribution", re.I)
+          footer = re.compile(r"^\s*(_?(\S+\s+)?Generated (by|with) \[?Claude Code|_?Requested by \*\*|<!--\s*claude-projects-attribution)", re.I)
           body = open("body.md", encoding="utf-8").read()
           lines = [l for l in body.split("\n") if not footer.search(l)]
           while lines and lines[-1].strip() in ("", "---", "***"):
               lines.pop()
-          clean = "\n".join(lines)
-          if clean != body.rstrip("\n"):
+          clean = "\n".join(lines).lstrip("\n")
+          if clean != body.strip("\n"):
               open("clean.md", "w", encoding="utf-8").write(clean)
           EOF
           if [ -f clean.md ]; then
