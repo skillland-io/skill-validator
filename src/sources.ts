@@ -393,7 +393,7 @@ export const S = {
   nvFrontmatterRules: src(
     "NVIDIA SkillEvaluator: Tier 1 reference, harness check",
     NV_TIER1,
-    "Frontmatter rules: duplicate keys (Codex, Copilot CLI, OpenClaw and OpenCode drop the skill), tab indentation (Codex, Copilot CLI and OpenClaw), a UTF-8 BOM (Codex), no front matter (Copilot CLI), and long custom frontmatter that never reaches the model.",
+    "Frontmatter rules: duplicate keys (Codex, Copilot CLI, OpenClaw, OpenCode and pi drop the skill), tab indentation (Codex, Copilot CLI, OpenClaw and pi), a UTF-8 BOM (Codex), no front matter (Copilot CLI and pi), and long custom frontmatter that never reaches the model.",
   ),
   nvBom: src(
     "NVIDIA SkillEvaluator: Tier 1 reference, schema check",
