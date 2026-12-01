@@ -2,6 +2,10 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.8.1 (2026-11-30)
+
+No scoring change. The NVIDIA quote on `byte-order-mark` follows NVIDIA's edit to its Tier 1 reference, which now lists the pi harness in its frontmatter rules. The rule itself is unchanged: a UTF-8 BOM still affects Codex only.
+
 ## 0.8.0 (2026-11-27)
 
 No scoring change. New CLI options for CI.
