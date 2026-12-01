@@ -343,3 +343,23 @@ describe("problem titles", () => {
     expect(md).toContain("Rule: [Description is long enough to match](https://skillland.io/validate/rules/description-too-short)");
   });
 });
+
+describe("crafted input stays fast", () => {
+  const big = (s: string, n: number) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+  const head = "---\nname: x\ndescription: Does x. Use when y.\n---\n";
+  // Each of these took seconds per 100 KB before 0.8.2 (a regex scanned the rest of the file from every match).
+  const cases: Record<string, string> = {
+    "blank lines": "\n",
+    "unclosed links": "[a](",
+    "unclosed link titles": '](x "',
+    "URLs on one line": "http://a.b/",
+    "curl on one line": "curl -fsSL x ",
+  };
+  for (const [name, unit] of Object.entries(cases)) {
+    it(name, () => {
+      const t = performance.now();
+      validateSkill({ skillMd: head + big(unit, 200_000), files: { "a.md": big(unit, 200_000) } });
+      expect(performance.now() - t).toBeLessThan(3000);
+    });
+  }
+});
