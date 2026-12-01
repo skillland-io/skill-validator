@@ -2,6 +2,10 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.8.2 (2026-12-01)
+
+No scoring change. Crafted input no longer makes the validator slow. A file of blank lines, unclosed links, or one long line of URLs or `curl` calls took seconds of CPU per 100 KB, because a few patterns scanned the rest of the file from every match. They now stop at the end of a code fence line, 2,048 characters for a link or URL, and 500 characters for a command. Every SKILL.md in the Skillland index gets the same findings as before.
+
 ## 0.8.1 (2026-11-30)
 
 No scoring change. The NVIDIA quote on `byte-order-mark` follows NVIDIA's edit to its Tier 1 reference, which now lists the pi harness in its frontmatter rules. The rule itself is unchanged: a UTF-8 BOM still affects Codex only.

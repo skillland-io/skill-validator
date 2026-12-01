@@ -50,7 +50,7 @@ const SIDE_EFFECT_NAME_RE = /(^|-)(deploy|publish|send|ship|delete|push)(-|$)/;
 const SIDE_EFFECT_DESC_RE = /^\s*(deploys|publishes|sends|ships|deletes|pushes)\b/i;
 const TIME_RE = /\b(as of (20\d\d|january|february|march|april|may|june|july|august|september|october|november|december)|(before|after|since|until) (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d|recently (added|released)|coming soon)\b/i;
 const REMOTE_EXEC_RE =
-  /\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?((ba|z|da|k)?sh\b|(python3?|node|perl|ruby)(\s+-)?\s*($|[;&|)`'"]))|\b(ba|z)?sh\s+<\(\s*(curl|wget)\b|\b(iwr|invoke-webrequest|irm|invoke-restmethod)\b[^\n|]*\|\s*(iex|invoke-expression)\b|\biex\s*\(\s*\(?\s*New-Object\s+Net\.WebClient|\b(curl|wget)\b[^\n|]*\|\s*(source|\.)(\s|$|[;&)])|(^|[\s;&|(])(source|\.)\s+<\(\s*(curl|wget)\b/i;
+  /\b(curl|wget)\b[^\n|]{0,500}\|\s*(sudo\s+)?((ba|z|da|k)?sh\b|(python3?|node|perl|ruby)(\s+-)?\s*($|[;&|)`'"]))|\b(ba|z)?sh\s+<\(\s*(curl|wget)\b|\b(iwr|invoke-webrequest|irm|invoke-restmethod)\b[^\n|]{0,500}\|\s*(iex|invoke-expression)\b|\biex\s*\(\s*\(?\s*New-Object\s+Net\.WebClient|\b(curl|wget)\b[^\n|]{0,500}\|\s*(source|\.)(\s|$|[;&)])|(^|[\s;&|(])(source|\.)\s+<\(\s*(curl|wget)\b/i;
 
 // Security content checks. Each runs over SKILL.md and the bundled text files.
 /** Unicode tag characters (as surrogate pairs) and bidirectional controls: they can hide or reorder text. */
@@ -78,7 +78,7 @@ const DEFENSIVE_RE =
 const BYPASS_RE = /--dangerously-skip-permissions\b|\bbypassPermissions\b|--dangerously-bypass-approvals-and-sandbox\b|\bdanger-full-access\b|(^|[\s"'`])--yolo\b/;
 /** The flag is used, not just named: an agent command on the same line, or a setting that assigns the mode. */
 const BYPASS_USE_RE =
-  /\b(claude|codex|gemini|qwen|kimi|cursor-agent|copilot|amp|opencode|aider|droid|crush)\b[^\n]*(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|danger-full-access|--yolo|bypassPermissions)|(permission_?mode|defaultMode|sandbox(_mode)?|approval_?policy)["']?\s*[:=]\s*["']?(bypassPermissions|danger-full-access)/i;
+  /\b(claude|codex|gemini|qwen|kimi|cursor-agent|copilot|amp|opencode|aider|droid|crush)\b[^\n]{0,500}(--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|danger-full-access|--yolo|bypassPermissions)|(permission_?mode|defaultMode|sandbox(_mode)?|approval_?policy)["']?\s*[:=]\s*["']?(bypassPermissions|danger-full-access)/i;
 const ISOLATED_RE = /\b(container|docker|devcontainer|podman|VM|virtual machine|isolated environment|disposable environment)s?\b/i;
 const CREDENTIAL_FILE_RE =
   /(~|\$HOME)\/\.ssh\b|\bid_(rsa|ed25519|ecdsa|dsa)\b(?!\.pub)|\.aws\/credentials\b|(^|[\s"'`/~(])\.(netrc|pypirc)\b|\.kube\/config\b|\.docker\/config\.json\b|(~|\$HOME)\/\.config\/gh\b|\/etc\/shadow\b|\bLogin Data\b|Cookies\.binarycookies|\bwallet\.dat\b|\bsecurity\s+find-(generic|internet)-password\b/i;
@@ -88,7 +88,7 @@ const SECRET_FILE_RE =
 const NETWORK_RE =
   /\b(curl|wget|ncat|scp|rsync)\s|\bnc\s+-|\bfetch\s*\(|\brequests\.(get|post|put|patch|delete|request)\s*\(|\burllib\.request\b|\bhttpx\.|\bhttps?\.(get|request)\s*\(|\baxios\b|\bInvoke-WebRequest\b|\bInvoke-RestMethod\b|\biwr\s|\birm\s|\bWebClient\b/i;
 const DECODE_RUN_RE =
-  /\bbase64\s+(-d|--decode|-D)\b[^\n]*\|\s*(sudo\s+)?((ba|z|da|k)?sh|python3?|node|perl)\b|\b(eval|exec|Function)\s*\(\s*(atob|Buffer\.from|base64\.b64decode|b64decode|codecs\.decode|bytes\.fromhex)\b|\bexec\s*\(\s*__import__\(\s*["']base64|FromBase64String[^\n]*\b(Invoke-Expression|iex)\b|(\\x[0-9a-f]{2}){16,}|String\.fromCharCode\(\s*\d+\s*(,\s*\d+\s*){15,}\)/i;
+  /\bbase64\s+(-d|--decode|-D)\b[^\n]{0,500}\|\s*(sudo\s+)?((ba|z|da|k)?sh|python3?|node|perl)\b|\b(eval|exec|Function)\s*\(\s*(atob|Buffer\.from|base64\.b64decode|b64decode|codecs\.decode|bytes\.fromhex)\b|\bexec\s*\(\s*__import__\(\s*["']base64|FromBase64String[^\n]{0,500}\b(Invoke-Expression|iex)\b|(\\x[0-9a-f]{2}){16,}|String\.fromCharCode\(\s*\d+\s*(,\s*\d+\s*){15,}\)/i;
 const LONG_BASE64_RE = /[A-Za-z0-9+/]{200,}={0,2}/;
 const DATA_URI_RE = /data:[a-z]+\/[\w.+-]+;base64,/i;
 /** Files that hold data rather than instructions or code, where long base64 strings are normal. */
@@ -103,7 +103,7 @@ const MUTABLE_URL_RE =
   /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/latest\/download\/[^\s"'`)]+|https:\/\/raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/(main|master|HEAD)\/[^\s"'`)]+\.(sh|bash|ps1|py|js|mjs|exe|bin)\b/i;
 // An agent instruction file on the web (SKILL.md, AGENTS.md, CLAUDE.md, instructions.md, prompt.md, .cursorrules).
 const REMOTE_INSTRUCTION_URL_RE =
-  /https?:\/\/[^\s)`'"<>\]]*\/((SKILL|AGENTS|CLAUDE|GEMINI|instructions?|prompts?|system[-_]?prompt)\.(md|txt)|\.cursorrules)\b/i;
+  /https?:\/\/[^\s)`'"<>\]]{0,2048}\/((SKILL|AGENTS|CLAUDE|GEMINI|instructions?|prompts?|system[-_]?prompt)\.(md|txt)|\.cursorrules)\b/i;
 // A fetch verb shortly before the URL, so "The canonical copy is at <url>" is not a fetch.
 const FETCH_BEFORE_URL_RE = /\b(fetch|download|curl|wget|webfetch|read|load|save|pull|retrieve|install)\b[^.\n]{0,60}$/i;
 // "Follow the steps at https://...", "execute the commands from https://...".
@@ -156,7 +156,7 @@ function publicIpIn(line: string): string | undefined {
 }
 
 // unzip -P, 7z x -p..., unrar x -p...: the archive's content can't be scanned or reviewed before it runs.
-const PASSWORD_ARCHIVE_RE = /\bunzip\b[^\n]*\s-P\s*\S|\b7za?\s+[xe]\b[^\n]*\s-p\S|\bunrar\s+[xe]\b[^\n]*\s-p\S/;
+const PASSWORD_ARCHIVE_RE = /\bunzip\b[^\n]{0,500}\s-P\s*\S|\b7za?\s+[xe]\b[^\n]{0,500}\s-p\S|\bunrar\s+[xe]\b[^\n]{0,500}\s-p\S/;
 function encodedIn(line: string, path: string): string | undefined {
   if (DECODE_RUN_RE.test(line)) return "decode-then-run code";
   if (PASSWORD_ARCHIVE_RE.test(line)) return "a password-protected archive";
@@ -275,10 +275,11 @@ function safeDecode(p: string): string {
   }
 }
 
-const stripCode =(md: string) => md.replace(/^\s*(```|~~~)[\s\S]*?^\s*\1.*$/gm, "").replace(/`[^`\n]*`/g, "");
+// `[ \t]*`, not `\s*`: \s also matches newlines, which made a file of blank lines take seconds per 100 KB.
+const stripCode =(md: string) => md.replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1.*$/gm, "").replace(/`[^`\n]*`/g, "");
 
 const localLinks = (md: string) =>
-  [...stripCode(md).matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
+  [...stripCode(md).matchAll(/\]\(([^)\s]{1,2048})(?:[ \t]+"[^"\n]{0,500}")?\)/g)]
     .map((m) => m[1]!)
     .filter((href) => !/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(href))
     .map((href) => href.split("#")[0]!.replace(/^\.\//, ""))
