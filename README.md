@@ -46,7 +46,7 @@ To check skills on every pull request, use the [Skillland GitHub Action](https:/
 Or call the CLI in any CI:
 
 ```yaml
-- run: npx -p @skillland/validator@0.8.1 skillland check skills --format github --min-score 80 --min-area-grade security=A
+- run: npx -p @skillland/validator@0.8.2 skillland check skills --format github --min-score 80 --min-area-grade security=A
 ```
 
 ## From your agent
