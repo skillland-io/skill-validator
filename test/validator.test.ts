@@ -460,10 +460,12 @@ describe("misspelled fields", () => {
     expect(suggestField("user_invocable")).toBe("user-invocable");
     expect(suggestField("descripton")).toBe("description");
     expect(suggestField("compatability")).toBe("compatibility");
+    expect(suggestField("allowedTools")).toBe("allowed-tools");
+    expect(suggestField("descriptions")).toBe("description");
   });
 
   it("leaves known fields and unrelated keys alone", () => {
-    for (const key of ["allowed-tools", "argument-hint", "when_to_use", "version", "author", "tags", "tools", "category"]) {
+    for (const key of ["allowed-tools", "argument-hint", "when_to_use", "version", "author", "tags", "tools", "category", "description_zh", "description_en", "en_description", "zh_description", "allowed-tools-extra"]) {
       expect(suggestField(key)).toBeUndefined();
     }
   });
