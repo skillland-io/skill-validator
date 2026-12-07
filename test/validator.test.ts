@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RULES, gradeFor, reportToMarkdown, scoreAreas, scoreFindings, validateSkill } from "../src/index";
+import { RULES, gradeFor, nameKey, reportToMarkdown, scoreAreas, scoreFindings, suggestField, validateSkill } from "../src/index";
 
 const GOOD = `---
 name: pdf-processing
@@ -447,5 +447,69 @@ describe("unreferenced-scripts", () => {
     expect(validateSkill({ skillMd: GOOD }).skipped).toContain("unreferenced-scripts");
     const report = run({});
     expect(report.findings.some((f) => f.ruleId === "unreferenced-scripts")).toBe(false);
+  });
+});
+
+describe("misspelled fields", () => {
+  it("suggests the field a key was probably meant to be", () => {
+    expect(suggestField("allowed_tools")).toBe("allowed-tools");
+    expect(suggestField("Allowed-Tools")).toBe("allowed-tools");
+    expect(suggestField("when-to-use")).toBe("when_to_use");
+    expect(suggestField("disable_model_invocation")).toBe("disable-model-invocation");
+    expect(suggestField("argument_hint")).toBe("argument-hint");
+    expect(suggestField("user_invocable")).toBe("user-invocable");
+    expect(suggestField("descripton")).toBe("description");
+    expect(suggestField("compatability")).toBe("compatibility");
+  });
+
+  it("leaves known fields and unrelated keys alone", () => {
+    for (const key of ["allowed-tools", "argument-hint", "when_to_use", "version", "author", "tags", "tools", "category"]) {
+      expect(suggestField(key)).toBeUndefined();
+    }
+  });
+
+  it("adds the hint to the non-spec-fields finding and points at the typo's line", () => {
+    const md = GOOD.replace("---\n\n#", "argument-hint: [file]\nallowed_tools: Read\n---\n\n#");
+    const f = validateSkill({ skillMd: md }).findings.find((x) => x.ruleId === "non-spec-fields")!;
+    expect(f.message).toBe(
+      "Frontmatter fields outside the spec: `argument-hint`, `allowed_tools`. Did you mean `allowed-tools` instead of `allowed_tools`? Claude Code ignores a misspelled field without an error",
+    );
+    expect(f.line).toBe(5);
+    expect(f.severity).toBe("info");
+  });
+});
+
+describe("skill-file-name and duplicate-name", () => {
+  it("compares names the way Claude Code does", () => {
+    expect(nameKey("Deploy")).toBe(nameKey("deploy"));
+    expect(nameKey("de\u200Bploy")).toBe(nameKey("deploy"));
+    expect(nameKey("ｄｅｐｌｏｙ")).toBe(nameKey("deploy"));
+    expect(nameKey("pdf\u2013tools")).toBe(nameKey("pdf-tools"));
+    expect(nameKey("deploy-staging")).not.toBe(nameKey("deploy"));
+  });
+
+  it("runs only when the file name or the other skills are known", () => {
+    const plain = validateSkill({ skillMd: GOOD, folderName: "pdf-processing", files: {} });
+    expect(plain.passed).not.toContain("skill-file-name");
+    expect(plain.passed).not.toContain("duplicate-name");
+    const both = validateSkill({ skillMd: GOOD, folderName: "pdf-processing", files: {}, fileName: "SKILL.md", otherSkills: [] });
+    expect(both.passed).toEqual(expect.arrayContaining(["skill-file-name", "duplicate-name"]));
+  });
+
+  it("names the other skills, and uses the folder name when name is missing", () => {
+    const others = [1, 2, 3, 4].map((i) => ({ name: "pdf-processing", path: `copy-${i}` }));
+    const f = validateSkill({ skillMd: GOOD, folderName: "pdf-processing", files: {}, otherSkills: others }).findings.find((x) => x.ruleId === "duplicate-name")!;
+    expect(f.message).toBe("Name `pdf-processing` is also used by `copy-1`, `copy-2`, `copy-3` and 1 more");
+    expect(f.line).toBe(2);
+    const noName = GOOD.replace("name: pdf-processing\n", "");
+    const g = validateSkill({ skillMd: noName, folderName: "pdf-processing", files: {}, otherSkills: [{ name: "PDF-processing", path: "x" }] });
+    expect(g.findings.some((x) => x.ruleId === "duplicate-name")).toBe(true);
+  });
+
+  it("are a spec error and a spec warning with quoted sources", () => {
+    const file = RULES.find((r) => r.id === "skill-file-name")!;
+    const dup = RULES.find((r) => r.id === "duplicate-name")!;
+    expect([file.severity, file.category, dup.severity, dup.category]).toEqual(["error", "spec", "warning", "spec"]);
+    for (const r of [file, dup]) expect(r.sources.length).toBeGreaterThanOrEqual(3);
   });
 });

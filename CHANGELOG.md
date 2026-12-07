@@ -2,6 +2,17 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.10.0 (2026-12-07)
+
+No scoring change for the Skillland index: the two new rules need the file name or other skills, which the index doesn't pass. CLI runs can score lower.
+
+- New error: `skill-file-name` (the main file is named `skill.md`, `Skill.md` or another case of `SKILL.md`). Linux, CI and cloud sessions are case-sensitive, so the skill never loads there. It runs when `fileName` is passed, which the CLI does: folder scans now pick up a wrongly cased main file when it opens with frontmatter that has a `name` or `description`. It quotes the Agent Skills specification, Claude Code's skills docs and OpenAI's Codex docs.
+- New warning: `duplicate-name` (another skill checked in the same run has the same name, ignoring case, spaces, invisible characters and dash variants, as Claude Code compares names). It runs when `otherSkills` is passed, which the CLI does whenever it checks more than one skill. It quotes Claude Code's rules for skills that share a name and Codex's skills docs.
+- `non-spec-fields` now says "did you mean" for a field that is close to a known one, such as `allowed_tools` for `allowed-tools` or `when-to-use` for `when_to_use`, and points at the typo's line. It now also quotes Claude Code's frontmatter reference ("Claude Code ignores a field it doesn't recognize without reporting an error"). Its severity is unchanged.
+- New CLI option `--installed`: checks every skill in `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.cursor/skills` and the same folders in the project, from the current folder up to the repository root. Plugin skills are skipped.
+- New exports: `suggestField()` and `nameKey()`.
+- The `skill-hooks` quote follows Claude Code's edit to its frontmatter reference.
+
 ## 0.9.0 (2026-12-07)
 
 Scoring change: 1 new rule, so a few scores in the Skillland index go down when the site updates to this version.

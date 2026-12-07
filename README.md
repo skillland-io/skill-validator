@@ -22,10 +22,19 @@ The same rules score the public skills on [skillland.io](https://skillland.io). 
 npx -p @skillland/validator skillland check ./my-skill
 ```
 
-`<path>` can be a skill folder, a `SKILL.md` file, or a folder that holds many skills. Folders are read whole, so rules about bundled files (broken links, nested references, scripts) run too.
+`<path>` can be a skill folder, a `SKILL.md` file, or a folder that holds many skills. Folders are read whole, so rules about bundled files (broken links, nested references, scripts) run too. A main file named `skill.md` or `Skill.md` is checked as well and fails `skill-file-name`, and skills checked in one run are compared by name (`duplicate-name`).
+
+To check every skill installed on your machine and in the current project at once:
+
+```bash
+npx -p @skillland/validator skillland check --installed
+```
+
+It reads `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` and `~/.cursor/skills`, plus the same folders without `~` from the current folder up to the repository root. Symlinked skill folders are followed and each is checked once. Plugin skills are left out, since Claude Code runs them under their plugin's name.
 
 | Option | What it does |
 | --- | --- |
+| `--installed` | Check every installed skill instead of `<path>` |
 | `--format <f>` | `text` (default), `json`, or `github`: an annotation on each finding's line in the pull request, plus a job summary |
 | `--json` | Same as `--format json` |
 | `--min-score <n>` | Also fail when a skill scores below `n` |
@@ -46,7 +55,7 @@ To check skills on every pull request, use the [Skillland GitHub Action](https:/
 Or call the CLI in any CI:
 
 ```yaml
-- run: npx -p @skillland/validator@0.8.2 skillland check skills --format github --min-score 80 --min-area-grade security=A
+- run: npx -p @skillland/validator@0.10.0 skillland check skills --format github --min-score 80 --min-area-grade security=A
 ```
 
 ## From your agent
