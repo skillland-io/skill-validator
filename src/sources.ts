@@ -294,6 +294,7 @@ export const S = {
     `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`,
     "Description cannot contain angle brackets (< or >)",
   ),
+  anthropicSkillFile: src("Anthropic: skill-creator validation script", `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`, "SKILL.md not found"),
   anthropicKeys: src(
     "Anthropic: skill-creator validation script",
     `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`,
@@ -394,6 +395,7 @@ export const S = {
     `${OPENAI_CREATOR}/SKILL.md`,
     "A skill should only contain essential files that directly support its functionality. Do NOT create extraneous documentation or auxiliary files, including: README.md, INSTALLATION_GUIDE.md, QUICK_REFERENCE.md, CHANGELOG.md",
   ),
+  openaiSkillFile: src("OpenAI: skill-creator validation script", `${OPENAI_CREATOR}/scripts/quick_validate.py`, "SKILL.md not found"),
   openaiAngle: src(
     "OpenAI: skill-creator validation script",
     `${OPENAI_CREATOR}/scripts/quick_validate.py`,

@@ -33,8 +33,8 @@ export const RULES: Rule[] = [
     bad: "my-skill/skill.md",
     good: "my-skill/SKILL.md",
     needsFolder: true,
-    sources: [S.specDirectory, S.ccSkillFile, S.codexSkillFile],
-    ourCall: "Skillland counts this as an error because the skill doesn't load where file names are case-sensitive. It runs when the file name is known: in the CLI, the GitHub Action and folder uploads.",
+    sources: [S.specDirectory, S.ccSkillFile, S.codexSkillFile, S.anthropicSkillFile, S.openaiSkillFile],
+    ourCall: "Anthropic's and OpenAI's validation scripts open the exact path `SKILL.md` and fail with \"SKILL.md not found\" otherwise, which on a case-sensitive file system includes `skill.md`. Skillland counts this as an error because the skill doesn't load where file names are case-sensitive. It runs when the file name is known: in the CLI, the GitHub Action and folder uploads.",
   },
   {
     id: "frontmatter-invalid-yaml",
