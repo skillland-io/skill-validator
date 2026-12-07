@@ -49,6 +49,13 @@ export interface SkillInput {
   folderName?: string;
   /** Other files in the skill folder, keyed by path relative to it (forward slashes). */
   files?: Record<string, string>;
+  /** The main file's name as it is on disk, when known, such as `SKILL.md` or `skill.md`. */
+  fileName?: string;
+  /**
+   * Other skills checked in the same run, such as the rest of a skills repo or every installed skill.
+   * `name` is the frontmatter name, or the folder name when the skill has none.
+   */
+  otherSkills?: { name: string; path: string }[];
 }
 
 export interface ReportStats {

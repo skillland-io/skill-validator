@@ -1,16 +1,23 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { failsAreaGrade, parseAreaGrade, toAnnotations, toSummary } from "./github";
 import { RULES, reportToMarkdown, validateSkill } from "./index";
 import type { Report } from "./types";
 
 const HELP = `Usage: skillland check <path> [options]
+       skillland check --installed [options]
 
 Lints an agent skill against the Skillland rules (https://skillland.io/validate/rules).
 <path> is a skill folder that holds SKILL.md, or a SKILL.md file. Folders are searched
-for every SKILL.md below them.
+for every SKILL.md below them. A main file named skill.md or Skill.md is checked too, and
+fails the skill-file-name rule. Skills checked together are compared by name.
 
 Options:
+  --installed             Check every skill installed on this machine and in the current project:
+                          ~/.claude/skills, ~/.agents/skills, ~/.codex/skills, ~/.cursor/skills and
+                          .claude/skills, .agents/skills, .codex/skills, .cursor/skills from the current
+                          folder up to the repository root. Plugin skills are not included.
   --format <f>            text (default), json, or github: annotations on each finding's line
                           in the pull request, plus a job summary when GITHUB_STEP_SUMMARY is set
                           and the outputs score, grade (lowest skill), skills and failed when
@@ -39,24 +46,119 @@ function walk(dir: string, rel = ""): string[] {
   return out;
 }
 
-/** Validates the skill whose SKILL.md sits in `dir`, with every other file in that folder. */
-function checkFolder(dir: string): Report {
+const MAIN_FILE_RE = /^skill\.md$/i;
+
+/**
+ * A file named in the wrong case counts as a skill only when it opens with frontmatter that has a name or
+ * description, so a `skill.md` template or doc page in a repo is not checked as a skill.
+ */
+function looksLikeSkill(file: string): boolean {
+  if (path.basename(file) === "SKILL.md") return true;
+  try {
+    const head = fs.readFileSync(file, "utf8").slice(0, 4000);
+    return /^\uFEFF?---\r?\n(?:(?!---)[^\n]*\n)*?(name|description)\s*:/.test(head);
+  } catch {
+    return false;
+  }
+}
+
+/** The main file's name as it is on disk (`SKILL.md`, or a wrong case such as `skill.md`), or undefined. */
+function mainFile(dir: string): string | undefined {
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return undefined;
+  }
+  if (names.includes("SKILL.md")) return "SKILL.md";
+  return names.find((n) => MAIN_FILE_RE.test(n) && fs.statSync(path.join(dir, n)).isFile() && looksLikeSkill(path.join(dir, n)));
+}
+
+interface Skill {
+  dir: string;
+  fileName: string;
+  /** Path shown in the output. */
+  label: string;
+}
+
+function readSkill(skill: Skill, others: { name: string; path: string }[] | undefined): Report {
   const files: Record<string, string> = {};
-  for (const rel of walk(dir)) {
-    if (rel === "SKILL.md" || /(^|\/)SKILL\.md$/.test(rel)) continue;
-    const full = path.join(dir, rel);
+  for (const rel of walk(skill.dir)) {
+    if (rel === skill.fileName || /(^|\/)SKILL\.md$/i.test(rel)) continue;
+    const full = path.join(skill.dir, rel);
     const readable = TEXT_EXT.test(rel) && fs.statSync(full).size <= MAX_FILE_BYTES;
     files[rel] = readable ? fs.readFileSync(full, "utf8") : "";
   }
-  return validateSkill({ skillMd: fs.readFileSync(path.join(dir, "SKILL.md"), "utf8"), folderName: path.basename(path.resolve(dir)), files });
+  return validateSkill({
+    skillMd: fs.readFileSync(path.join(skill.dir, skill.fileName), "utf8"),
+    folderName: path.basename(path.resolve(skill.dir)),
+    // Only a name like SKILL.md is judged; any other file passed on purpose is read as the main file.
+    fileName: MAIN_FILE_RE.test(skill.fileName) ? skill.fileName : undefined,
+    files,
+    otherSkills: others,
+  });
 }
 
-function findSkills(target: string): string[] {
-  if (fs.statSync(target).isFile()) return [path.dirname(target)];
-  if (fs.existsSync(path.join(target, "SKILL.md"))) return [target];
+/** The name an agent lists a skill under: frontmatter `name`, else the folder name. */
+function skillName(skill: Skill): string {
+  const text = fs.readFileSync(path.join(skill.dir, skill.fileName), "utf8").replace(/^\uFEFF/, "");
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  const line = m ? /^name:\s*(.+?)\s*$/m.exec(m[1]!) : null;
+  const name = line ? line[1]!.replace(/^(["'])(.*)\1$/, "$2").trim() : "";
+  return name || path.basename(path.resolve(skill.dir));
+}
+
+const label = (dir: string) => {
+  const rel = path.relative(process.cwd(), dir);
+  if (!rel.startsWith("..") && !path.isAbsolute(rel)) return rel || ".";
+  const home = os.homedir();
+  return dir.startsWith(home + path.sep) ? `~${dir.slice(home.length)}` : dir;
+};
+
+function findSkills(target: string): Skill[] {
+  if (fs.statSync(target).isFile()) return [{ dir: path.dirname(target), fileName: path.basename(target), label: label(path.dirname(target)) }];
+  const own = mainFile(target);
+  if (own) return [{ dir: target, fileName: own, label: label(target) }];
   return walk(target)
-    .filter((p) => /(^|\/)SKILL\.md$/.test(p))
-    .map((p) => path.join(target, path.dirname(p)));
+    .filter((p) => MAIN_FILE_RE.test(path.posix.basename(p)) && looksLikeSkill(path.join(target, p)))
+    .map((p) => ({ dir: path.join(target, path.dirname(p)), fileName: path.posix.basename(p), label: label(path.join(target, path.dirname(p))) }));
+}
+
+const SKILL_DIRS = [".claude/skills", ".agents/skills", ".codex/skills", ".cursor/skills"];
+
+/** Project folders from the current one up to the repository root (or only the current one outside a repository). */
+function projectDirs(): string[] {
+  const dirs: string[] = [];
+  for (let dir = process.cwd(); ; dir = path.dirname(dir)) {
+    dirs.push(dir);
+    if (fs.existsSync(path.join(dir, ".git")) || path.dirname(dir) === dir) break;
+  }
+  return fs.existsSync(path.join(dirs[dirs.length - 1]!, ".git")) ? dirs : [process.cwd()];
+}
+
+/** Every skill folder directly inside the skill locations, following symlinks, each real folder once. */
+function installedSkills(): Skill[] {
+  const roots = [os.homedir(), ...projectDirs().filter((d) => d !== os.homedir())].flatMap((base) => SKILL_DIRS.map((d) => path.join(base, d)));
+  const seen = new Set<string>();
+  const skills: Skill[] = [];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    for (const entry of fs.readdirSync(root).sort()) {
+      const dir = path.join(root, entry);
+      let real: string;
+      try {
+        if (!fs.statSync(dir).isDirectory()) continue;
+        real = fs.realpathSync(dir);
+      } catch {
+        continue;
+      }
+      const fileName = mainFile(dir);
+      if (!fileName || seen.has(real)) continue;
+      seen.add(real);
+      skills.push({ dir, fileName, label: label(dir) });
+    }
+  }
+  return skills;
 }
 
 /** "owner/name" when the workflow runs in a public repo, so the summary can link its skills on skillland.io/check. */
@@ -77,8 +179,11 @@ function main(argv: string[]): number {
     console.log(HELP);
     return argv.length === 0 ? 2 : 0;
   }
-  const [command, target, ...rest] = argv;
-  if (command !== "check" || !target) {
+  const installed = argv.includes("--installed");
+  const [command, ...args] = argv.filter((a) => a !== "--installed");
+  const target = installed ? undefined : args[0];
+  const rest = installed ? args : args.slice(1);
+  if (command !== "check" || (!target && !installed) || (installed && args[0] !== undefined && !args[0].startsWith("-"))) {
     console.error(`Unknown command. Run "skillland --help".`);
     return 2;
   }
@@ -103,17 +208,21 @@ function main(argv: string[]): number {
     console.error("--min-score needs a number from 0 to 100.");
     return 2;
   }
-  if (!fs.existsSync(target)) {
+  if (target && !fs.existsSync(target)) {
     console.error(`Not found: ${target}`);
     return 2;
   }
-  const dirs = findSkills(target);
-  if (dirs.length === 0) {
-    console.error(`No SKILL.md found under ${target}.`);
+  const skills = target ? findSkills(target) : installedSkills();
+  if (skills.length === 0) {
+    console.error(target ? `No SKILL.md found under ${target}.` : "No installed skills found.");
     return 2;
   }
 
-  const results = dirs.map((dir) => ({ path: path.relative(process.cwd(), dir) || ".", report: checkFolder(dir) }));
+  const names = skills.map((s) => ({ name: skillName(s), path: s.label }));
+  const results = skills.map((s, i) => ({
+    path: s.label,
+    report: readSkill(s, skills.length > 1 ? names.filter((_, j) => j !== i) : undefined),
+  }));
   const failed = results.filter(
     ({ report }) =>
       report.findings.some((f) => f.severity === "error") ||

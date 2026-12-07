@@ -37,6 +37,25 @@ const VAGUE_RE = /\b(helps? (you )?with|handles|manages|deals with|assists with|
 const DRIVE_PATH_RE = /(?:^|[\s`"'(])[A-Za-z]:\\[\w.-]/;
 const RELATIVE_BACKSLASH_RE = /(?:^|[\s`"'(])(?:\.{1,2}|[\w-]+)\\[\w-]+(?:\\[\w.-]+)*\.[a-z]{1,5}\b/i;
 const SPEC_FIELDS = new Set(["name", "description", "license", "compatibility", "metadata", "allowed-tools"]);
+/** Fields an agent reads: the spec's, Claude Code's frontmatter reference and Cursor's legacy `globs`. */
+const KNOWN_FIELDS = [
+  ...SPEC_FIELDS,
+  "when_to_use",
+  "argument-hint",
+  "arguments",
+  "disable-model-invocation",
+  "user-invocable",
+  "disallowed-tools",
+  "model",
+  "effort",
+  "context",
+  "agent",
+  "background",
+  "hooks",
+  "paths",
+  "shell",
+  "globs",
+];
 const SHOUT_RE = /\b(MUST|NEVER|ALWAYS)\b/g;
 const GENERIC_FILE_RE = /(^|\/)(file|doc|document|note|notes|page|part|section|ref|untitled|temp|tmp|misc)[-_ ]?\d+\.(md|txt)$/i;
 const EXTRANEOUS_FILES = new Set(["readme.md", "changelog.md", "installation_guide.md", "quick_reference.md"]);
@@ -287,6 +306,47 @@ const localLinks = (md: string) =>
     .map((href) => href.split("#")[0]!.replace(/^\.\//, ""))
     .filter(Boolean);
 
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+/**
+ * The known field a frontmatter key was probably meant to be, such as `allowed-tools` for `allowed_tools`,
+ * or undefined when the key is known or close to none. Case, `-`, `_` and spaces are ignored, then one typo
+ * is allowed (two from 9 letters on). A key equally close to two fields gets no suggestion.
+ */
+export function suggestField(key: string): string | undefined {
+  if (KNOWN_FIELDS.includes(key)) return undefined;
+  const bare = (k: string) => k.toLowerCase().replace(/[-_\s]/g, "");
+  const k = bare(key);
+  if (k.length < 4) return undefined;
+  const limit = k.length >= 9 ? 2 : 1;
+  let best: string | undefined;
+  let bestDistance = Infinity;
+  let tie = false;
+  for (const field of KNOWN_FIELDS) {
+    const d = editDistance(k, bare(field));
+    if (d < bestDistance) [best, bestDistance, tie] = [field, d, false];
+    else if (d === bestDistance) tie = true;
+  }
+  return bestDistance <= limit && !tie ? best : undefined;
+}
+
+/** A skill name as Claude Code compares it: case, spacing, invisible characters and dash variants ignored. */
+export function nameKey(name: string): string {
+  return name
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63]/g, "-")
+    .replace(/[\s\p{Cf}]/gu, "");
+}
+
 export function validateSkill(input: SkillInput): Report {
   const findings: Finding[] = [];
   const ran = new Set<string>();
@@ -313,6 +373,23 @@ export function validateSkill(input: SkillInput): Report {
   const description = fm ? str(fm.description) : "";
   const hasFolder = input.files !== undefined || input.folderName !== undefined;
 
+  if (input.fileName !== undefined) {
+    run("skill-file-name", () => {
+      if (input.fileName !== "SKILL.md") add("skill-file-name", `Main file is named \`${input.fileName}\`, not \`SKILL.md\``);
+    });
+  }
+  if (input.otherSkills !== undefined) {
+    const own = name || input.folderName;
+    if (own) {
+      run("duplicate-name", () => {
+        const same = input.otherSkills!.filter((o) => nameKey(o.name) === nameKey(own));
+        if (same.length) {
+          const where = same.slice(0, 3).map((o) => `\`${o.path}\``).join(", ") + (same.length > 3 ? ` and ${same.length - 3} more` : "");
+          add("duplicate-name", `Name \`${own}\` is also used by ${where}`, name ? fmLine("name") : undefined);
+        }
+      });
+    }
+  }
   run("frontmatter-missing", () => {
     if (!fm) add("frontmatter-missing", getRule("frontmatter-missing").problem, 1);
   });
@@ -399,7 +476,12 @@ export function validateSkill(input: SkillInput): Report {
     }
     run("non-spec-fields", () => {
       const extra = Object.keys(fm).filter((k) => !SPEC_FIELDS.has(k));
-      if (extra.length) add("non-spec-fields", `Frontmatter fields outside the spec: ${extra.map((k) => `\`${k}\``).join(", ")}`, fmLine(extra[0]!));
+      if (!extra.length) return;
+      const typos = extra.map((k) => [k, suggestField(k)] as const).filter((t): t is readonly [string, string] => t[1] !== undefined);
+      const hint = typos.length
+        ? `. Did you mean ${typos.map(([k, f]) => `\`${f}\` instead of \`${k}\``).join(", ")}? Claude Code ignores a misspelled field without an error`
+        : "";
+      add("non-spec-fields", `Frontmatter fields outside the spec: ${extra.map((k) => `\`${k}\``).join(", ")}${hint}`, fmLine((typos[0]?.[0] ?? extra[0])!));
     });
     run("metadata-format", () => {
       const m = fm.metadata;

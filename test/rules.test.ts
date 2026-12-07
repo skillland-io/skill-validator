@@ -72,6 +72,17 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
   },
   "name-reserved": { fail: [skill({ name: "claude-pdf", folderName: "claude-pdf" })], pass: [skill()] },
   "name-matches-folder": { fail: [skill({ folderName: "pdf" })], pass: [skill()] },
+  "skill-file-name": {
+    fail: [{ ...skill(), fileName: "skill.md" }, { ...skill(), fileName: "Skill.md" }],
+    pass: [{ ...skill(), fileName: "SKILL.md" }],
+  },
+  "duplicate-name": {
+    fail: [
+      { ...skill(), otherSkills: [{ name: NAME, path: "other/pdf-processing" }] },
+      { ...skill(), otherSkills: [{ name: "PDF-Processing", path: "~/.claude/skills/pdf" }] },
+    ],
+    pass: [{ ...skill(), otherSkills: [{ name: "pdf-forms", path: "skills/pdf-forms" }] }],
+  },
   "description-missing": { fail: [`---\nname: ${NAME}\n---\n\n${BODY}`, md({ description: '""' })], pass: [skill()] },
   "description-too-long": { fail: [skill({ description: `Use when parsing PDFs. ${"a".repeat(1100)}` })], pass: [skill()] },
   "xml-tags": { fail: [skill({ description: `${DESC} Wrap output in <result> tags.` }), skill({ name: "pdf<x>", folderName: "pdf<x>" })], pass: [skill()] },
@@ -168,7 +179,7 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
     pass: [skill({ fm: "allowed-tools: Bash(git diff *) Bash(git log *) Read" }), skill()],
   },
   "non-spec-fields": {
-    fail: [skill({ fm: "argument-hint: [pr-number]" })],
+    fail: [skill({ fm: "argument-hint: [pr-number]" }), skill({ fm: "allowed_tools: Read" })],
     pass: [skill(), skill({ fm: "license: MIT\ncompatibility: Requires git\nmetadata:\n  author: acme" })],
   },
   "metadata-format": {

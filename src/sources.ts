@@ -27,6 +27,11 @@ export const S = {
     `${SPEC}#skill-md-format`,
     "The `SKILL.md` file must contain YAML frontmatter followed by Markdown content.",
   ),
+  specDirectory: src(
+    "Agent Skills specification: directory structure",
+    `${SPEC}#directory-structure`,
+    "A skill is a directory containing, at minimum, a `SKILL.md` file",
+  ),
   specNameRequired: src(
     "Agent Skills specification: name field",
     `${SPEC}#name-field`,
@@ -182,7 +187,7 @@ export const S = {
   ccHooksField: src(
     "Claude Code: frontmatter reference",
     `${CC}#frontmatter-reference`,
-    "Hooks that Claude Code registers when the skill is invoked and keeps running for the rest of the session.",
+    "Hook definitions as a YAML map keyed by event name, such as `PreToolUse`.",
   ),
   ccBypass: src(
     "Claude Code: permission modes",
@@ -289,6 +294,7 @@ export const S = {
     `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`,
     "Description cannot contain angle brackets (< or >)",
   ),
+  anthropicSkillFile: src("Anthropic: skill-creator validation script", `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`, "SKILL.md not found"),
   anthropicKeys: src(
     "Anthropic: skill-creator validation script",
     `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`,
@@ -320,6 +326,26 @@ export const S = {
     `${CC}#skill-content-lifecycle`,
     "Claude Code re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each.",
   ),
+  ccSkillFile: src(
+    "Claude Code: skills, write SKILL.md",
+    `${CC}#create-your-first-skill`,
+    "Every skill needs a `SKILL.md` file",
+  ),
+  ccExactFields: src(
+    "Claude Code: frontmatter reference",
+    `${CC}#frontmatter-reference`,
+    "A field name must match the table exactly, hyphens included: Claude Code ignores a field it doesn't recognize without reporting an error.",
+  ),
+  ccSameName: src(
+    "Claude Code: resolve skills that share a name",
+    `${CC}#resolve-skills-that-share-a-name`,
+    "Enterprise over personal, and personal over project. With `deploy` in both `~/.claude/skills/` and the project's `.claude/skills/`, `/deploy` runs the personal one",
+  ),
+  ccNameCompare: src(
+    "Claude Code: when a synced skill name matches another command",
+    `${CC}#when-a-synced-skill-name-matches-another-command`,
+    "When it compares names, Claude Code ignores case, spacing, and invisible characters",
+  ),
   ccOutside: src(
     "Claude Code: using skill frontmatter outside Claude Code",
     `${CC}#using-skill-frontmatter-outside-claude-code`,
@@ -347,6 +373,12 @@ export const S = {
   ),
 
   codexRequired: src("OpenAI: build skills", CODEX, "The `SKILL.md` file must include `name` and `description`."),
+  codexSkillFile: src("OpenAI: build skills", CODEX, "A skill is a directory with a `SKILL.md` file plus optional scripts and references."),
+  codexSameName: src(
+    "OpenAI: build skills, where Codex loads local skills",
+    `${CODEX}#where-codex-loads-local-skills`,
+    "If two skills share the same `name`, Codex doesn't merge them; both can appear in skill selectors.",
+  ),
   codexFrontLoad: src(
     "OpenAI: build skills",
     `${CODEX}#how-chatgpt-and-codex-use-skills`,
@@ -363,6 +395,7 @@ export const S = {
     `${OPENAI_CREATOR}/SKILL.md`,
     "A skill should only contain essential files that directly support its functionality. Do NOT create extraneous documentation or auxiliary files, including: README.md, INSTALLATION_GUIDE.md, QUICK_REFERENCE.md, CHANGELOG.md",
   ),
+  openaiSkillFile: src("OpenAI: skill-creator validation script", `${OPENAI_CREATOR}/scripts/quick_validate.py`, "SKILL.md not found"),
   openaiAngle: src(
     "OpenAI: skill-creator validation script",
     `${OPENAI_CREATOR}/scripts/quick_validate.py`,
