@@ -176,6 +176,8 @@ const SECRET_PATTERNS: [RegExp, string][] = [
   [/-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/, "a private key"],
 ];
 /** Test data folders: a secret-looking value here is usually a fake, so it is a warning, not an error. */
+/** Files the agent runs as programs. */
+const SCRIPT_EXT_RE = /\.(sh|bash|zsh|py|js|cjs|mjs|ts|ps1|rb|pl|php)$/i;
 const FIXTURE_DIR_RE = /(^|\/)(evals?|fixtures?|__fixtures__|test-?data|testdata|__testdata__)\//i;
 /** Bundled files the agent copies or fills in rather than reads for guidance. */
 const NOT_REFERENCE_RE = /(^|\/)(assets|templates?)\/|template/i;
@@ -575,6 +577,24 @@ export function validateSkill(input: SkillInput): Report {
     run("extraneous-files", () => {
       const hit = Object.keys(files).find((p) => !p.includes("/") && EXTRANEOUS_FILES.has(p.toLowerCase()));
       if (hit) add("extraneous-files", `\`${hit}\` is inside the skill folder`);
+    });
+    run("unreferenced-scripts", () => {
+      const scripts = Object.keys(files).filter(
+        (p) => SCRIPT_EXT_RE.test(p) && /^((scripts|bin)\/|[^/]+$)/.test(p) && !NOT_SKILL_CODE_RE.test(p) && !FIXTURE_DIR_RE.test(p) && !/(^|\/)src\//.test(p) && !/(^|\/)(__init__\.py|test_[^/]*)$|[._-]test\.\w+$/.test(p),
+      );
+      if (scripts.length === 0) return;
+      const named = scripts.some((script) => {
+        const base = script.split("/").pop()!;
+        const stem = base.replace(/\.[^.]+$/, "");
+        const stemRe = stem.length >= 4 ? new RegExp(`(^|[^\\w-])${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w-])`) : null;
+        const texts = [input.skillMd, ...Object.entries(files).filter(([p]) => p !== script).map(([, t]) => t)];
+        return texts.some((t) => t.includes(base) || (stemRe !== null && stemRe.test(t)));
+      });
+      if (!named) {
+        const more = scripts.length > 1 ? ` and ${scripts.length - 1} more script${scripts.length > 2 ? "s" : ""}` : "";
+        const verb = scripts.length > 1 ? "ship with the skill, but no file names them" : "ships with the skill, but no file names it";
+        add("unreferenced-scripts", `\`${scripts[0]}\`${more} ${verb}`);
+      }
     });
     run("interactive-script", () => {
       for (const [path, text] of Object.entries(files)) {

@@ -211,6 +211,22 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
     ],
     pass: [skill(), skill({ body: withText("It costs $5 and $10 a month. Use $ARGUMENTS_FILE from the env.") }), skill({ body: withText("Run scripts/check.sh from this skill's folder.") })],
   },
+  "unreferenced-scripts": {
+    fail: [
+      skill({ files: { "scripts/extract_fields.py": "print('fields')\n" } }),
+      skill({ files: { "scripts/a_tool.sh": "echo a\n", "bin/b_tool.js": "console.log(1)\n", "setup_env.ps1": "Write-Output 1\n" } }),
+    ],
+    pass: [
+      skill(),
+      skill({ body: withText("2. Run `python scripts/extract_fields.py form.pdf`."), files: { "scripts/extract_fields.py": "print('fields')\n" } }),
+      skill({ body: withText("Run the extract_fields script on the form."), files: { "scripts/extract_fields.py": "print('fields')\n" } }),
+      // Named in a reference file, or by a launcher script that calls its helpers.
+      skill({ files: { "references/forms.md": "Run `scripts/fill.py` to fill the form.\n", "scripts/fill.py": "print(1)\n" } }),
+      skill({ body: withText("Run `scripts/launch.sh`."), files: { "scripts/launch.sh": "node \"$DIR/helper.js\"\n", "scripts/helper.js": "1\n" } }),
+      // Tests, fixtures, source folders and scripts deeper in reference folders are not counted.
+      skill({ files: { "tests/test_fill.py": "assert 1\n", "scripts/tests/run_all.sh": "x\n", "evals/fixtures/case.py": "x\n", "src/index.ts": "x\n", "references/sql/scripts/grant.sh": "x\n", "scripts/resume.test.sh": "x\n", "scripts/test_fill.py": "x\n", "__init__.py": "" } }),
+    ],
+  },
   "interactive-script": {
     fail: [
       skill({ files: { "scripts/ask.py": 'name = input("Name? ")\n' } }),

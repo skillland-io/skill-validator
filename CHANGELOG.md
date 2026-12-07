@@ -2,6 +2,12 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.9.0 (2026-12-07)
+
+Scoring change: 1 new rule, so a few scores in the Skillland index go down when the site updates to this version.
+
+- New suggestion: `unreferenced-scripts` (the skill ships scripts at its root or under `scripts/` or `bin/`, and no file of the skill names any of them). A script counts as named when its file name, its path, or its name without the extension appears in `SKILL.md` or any other file of the skill, so a launcher that calls its helpers is enough. Tests, fixtures, `src/`, `__init__.py` and bundled third-party code are skipped. It quotes Claude Code's skills docs ("Reference supporting files from `SKILL.md`") and Anthropic's best practices on utility scripts. In the Skillland index of November 30, 2026 it flags 44 of 4,449 skills and lowers 6 grades.
+
 ## 0.8.2 (2026-12-01)
 
 No scoring change. Crafted input no longer makes the validator slow. A file of blank lines, unclosed links, or one long line of URLs or `curl` calls took seconds of CPU per 100 KB, because a few patterns scanned the rest of the file from every match. They now stop at the end of a code fence line, 2,048 characters for a link or URL, and 500 characters for a command. Every SKILL.md in the Skillland index gets the same findings as before.
