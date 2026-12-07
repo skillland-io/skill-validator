@@ -264,6 +264,16 @@ export const S = {
     `${BEST}#structure-longer-reference-files-with-a-table-of-contents`,
     "For reference files longer than 100 lines, include a table of contents at the top. This ensures Claude can see the full scope of available information even when previewing with partial reads.",
   ),
+  ccSupportingFiles: src(
+    "Claude Code: skills, add supporting files",
+    `${CC}#add-supporting-files`,
+    "Reference supporting files from `SKILL.md` so Claude knows what each file contains and when to load it:",
+  ),
+  bestScriptIntent: src(
+    "Anthropic: skill authoring best practices, provide utility scripts",
+    `${BEST}#provide-utility-scripts`,
+    "Make clear in your instructions whether Claude should:",
+  ),
   bestFileNames: src(
     "Anthropic: skill authoring best practices, runtime environment",
     `${BEST}#runtime-environment`,
