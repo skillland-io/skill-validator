@@ -363,3 +363,89 @@ describe("crafted input stays fast", () => {
     });
   }
 });
+
+describe("unreferenced-scripts", () => {
+  const forms = { "references/forms.md": "# Forms\n" };
+  const run = (files: Record<string, string>, md = GOOD) =>
+    validateSkill({ skillMd: md, folderName: "pdf-processing", files: { ...forms, ...files } });
+  const finding = (files: Record<string, string>, md = GOOD) => run(files, md).findings.find((f) => f.ruleId === "unreferenced-scripts");
+
+  it("is a Structure suggestion worth 2 points, with two quoted sources", () => {
+    const rule = RULES.find((r) => r.id === "unreferenced-scripts")!;
+    expect(rule.severity).toBe("info");
+    expect(rule.category).toBe("structure");
+    expect(rule.needsFolder).toBe(true);
+    expect(rule.sources).toHaveLength(2);
+    expect(rule.sources.every((s) => s.quote.length > 20 && s.url.startsWith("https://"))).toBe(true);
+    const clean = run({ "scripts/fill.py": "x\n" }, `${GOOD}\nRun \`scripts/fill.py\`.\n`);
+    const flagged = run({ "scripts/fill.py": "x\n" });
+    expect(clean.score - flagged.score).toBe(2);
+  });
+
+  it("names the first script and counts the rest, in singular and plural", () => {
+    expect(finding({ "scripts/fill.py": "x\n" })?.message).toBe("`scripts/fill.py` ships with the skill, but no file names it");
+    expect(finding({ "scripts/fill.py": "x\n", "scripts/sign.py": "x\n" })?.message).toBe("`scripts/fill.py` and 1 more script ship with the skill, but no file names them");
+    expect(finding({ "scripts/fill.py": "x\n", "scripts/sign.py": "x\n", "bin/merge.js": "x\n" })?.message).toContain("and 2 more scripts ship");
+  });
+
+  it("covers every script extension at the root, in scripts/ and in bin/", () => {
+    for (const ext of ["sh", "bash", "zsh", "py", "js", "cjs", "mjs", "ts", "ps1", "rb", "pl", "php"]) {
+      expect(finding({ [`scripts/fill.${ext}`]: "x\n" }), ext).toBeDefined();
+    }
+    expect(finding({ "bin/fill": "x\n" })).toBeUndefined(); // no extension: not recognised as a script
+    expect(finding({ "fill.py": "x\n" })).toBeDefined();
+    expect(finding({ "bin/fill.js": "x\n" })).toBeDefined();
+    expect(finding({ "scripts/nested/fill.py": "x\n" })).toBeDefined();
+  });
+
+  it("ignores non-script files and scripts outside the top-level script folders", () => {
+    expect(finding({ "assets/logo.png": "", "templates/report.html": "<p></p>\n" })).toBeUndefined();
+    expect(finding({ "references/sql/scripts/grant.sh": "x\n", "examples/demo.py": "x\n", "lib/util.py": "x\n" })).toBeUndefined();
+  });
+
+  it("skips tests, fixtures, source folders, third-party code and __init__.py", () => {
+    for (const path of [
+      "tests/test_fill.py", "scripts/tests/run_all.sh", "scripts/test_fill.py", "scripts/fill.test.sh", "scripts/fill.spec.ts", "scripts/fill_test.py",
+      "evals/fixtures/case.py", "scripts/fixtures/sample.py", "src/index.ts", "scripts/node_modules/x/index.js", "scripts/vendor/lib.py",
+      "scripts/dist/bundle.js", "scripts/app.min.js", "__init__.py", "scripts/__init__.py",
+    ]) {
+      expect(finding({ [path]: "x\n" }), path).toBeUndefined();
+    }
+  });
+
+  it("counts a script as named by file name, path or name without extension", () => {
+    expect(finding({ "scripts/fill_form.py": "x\n" }, `${GOOD}\nRun \`python scripts/fill_form.py in.pdf\`.\n`)).toBeUndefined();
+    expect(finding({ "scripts/fill_form.py": "x\n" }, `${GOOD}\nRun fill_form.py on the PDF.\n`)).toBeUndefined();
+    expect(finding({ "scripts/fill_form.py": "x\n" }, `${GOOD}\nRun the fill_form script.\n`)).toBeUndefined();
+    expect(finding({ "scripts/fill-form.sh": "x\n" }, `${GOOD}\nUse \`fill-form\` to fill it.\n`)).toBeUndefined();
+  });
+
+  it("doesn't count a short or partial name as a mention", () => {
+    // Stems under four characters are too common to match as words.
+    expect(finding({ "scripts/run.sh": "x\n" }, `${GOOD}\nRun it.\n`)).toBeDefined();
+    // The stem must stand alone, not inside a longer word or name.
+    expect(finding({ "scripts/fill.py": "x\n" }, `${GOOD}\nThe refilling step and fill-in fields.\n`)).toBeDefined();
+    expect(finding({ "scripts/fill.py": "x\n" }, `${GOOD}\nUse autofill_form for that.\n`)).toBeDefined();
+  });
+
+  it("accepts a mention in any other file of the skill, but not in the script itself", () => {
+    expect(finding({ "references/forms.md": "Run `scripts/fill.py`.\n", "scripts/fill.py": "x\n" })).toBeUndefined();
+    expect(finding({ "scripts/launch.sh": 'node "$DIR/helper.js"\n', "scripts/helper.js": "x\n" }, `${GOOD}\nRun \`scripts/launch.sh\`.\n`)).toBeUndefined();
+    expect(finding({ "scripts/fill.py": "# fill.py: fills the form\n" })).toBeDefined();
+  });
+
+  it("passes when at least one script is named, even if others are not", () => {
+    expect(finding({ "scripts/fill.py": "x\n", "scripts/sign.py": "x\n" }, `${GOOD}\nRun \`scripts/fill.py\`.\n`)).toBeUndefined();
+  });
+
+  it("handles regex characters in script names", () => {
+    expect(finding({ "scripts/fill(v2).py": "x\n" }, `${GOOD}\nRun fill(v2).py.\n`)).toBeUndefined();
+    expect(finding({ "scripts/a+b.c++.py": "x\n" })).toBeDefined();
+  });
+
+  it("is skipped in paste mode and not applicable without scripts", () => {
+    expect(validateSkill({ skillMd: GOOD }).skipped).toContain("unreferenced-scripts");
+    const report = run({});
+    expect(report.findings.some((f) => f.ruleId === "unreferenced-scripts")).toBe(false);
+  });
+});
