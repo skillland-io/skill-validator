@@ -319,7 +319,8 @@ function editDistance(a: string, b: string): number {
 /**
  * The known field a frontmatter key was probably meant to be, such as `allowed-tools` for `allowed_tools`,
  * or undefined when the key is known or close to none. Case, `-`, `_` and spaces are ignored, then one typo
- * is allowed (two from 9 letters on). A key equally close to two fields gets no suggestion.
+ * is allowed (two from 9 letters on). A key equally close to two fields gets no suggestion, and neither does
+ * a field with a suffix or prefix of two or more letters, such as `description_zh`.
  */
 export function suggestField(key: string): string | undefined {
   if (KNOWN_FIELDS.includes(key)) return undefined;
@@ -331,7 +332,10 @@ export function suggestField(key: string): string | undefined {
   let bestDistance = Infinity;
   let tie = false;
   for (const field of KNOWN_FIELDS) {
-    const d = editDistance(k, bare(field));
+    const f = bare(field);
+    // A field plus a suffix or prefix, such as `description_zh` or `en_description`, is a separate field on purpose.
+    if (k.length - f.length >= 2 && k.includes(f)) continue;
+    const d = editDistance(k, f);
     if (d < bestDistance) [best, bestDistance, tie] = [field, d, false];
     else if (d === bestDistance) tie = true;
   }

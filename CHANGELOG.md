@@ -2,6 +2,10 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.10.1 (2026-12-07)
+
+No scoring change. The "did you mean" hint on `non-spec-fields` no longer fires for a known field with a suffix or prefix, such as `description_zh` or `en_description`, which skills add on purpose for translations. In the Skillland index it gave a wrong hint on 31 skills; the right ones (`allowedTools`, `user_invocable`, 26 skills) stay.
+
 ## 0.10.0 (2026-12-07)
 
 No scoring change for the Skillland index: the two new rules need the file name or other skills, which the index doesn't pass. CLI runs can score lower.
