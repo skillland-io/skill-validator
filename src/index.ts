@@ -36,6 +36,21 @@ const PERSON_RE = /^\s*(you are|you can|you will|i help|i can|i am|i will|this s
 const VAGUE_RE = /\b(helps? (you )?with|handles|manages|deals with|assists with|various tasks|tasks or workflows)\b/i;
 const DRIVE_PATH_RE = /(?:^|[\s`"'(])[A-Za-z]:\\[\w.-]/;
 const RELATIVE_BACKSLASH_RE = /(?:^|[\s`"'(])(?:\.{1,2}|[\w-]+)\\[\w-]+(?:\\[\w.-]+)*\.[a-z]{1,5}\b/i;
+/** Cursor's `color` values, from its frontmatter fields table. */
+const CURSOR_COLORS = ["default", "green", "cyan", "blue", "purple", "magenta", "orange", "yellow", "red", "brand"];
+/** How a non-string frontmatter value reads in a finding. */
+function typeName(v: unknown): string {
+  if (Array.isArray(v)) return "a list";
+  if (v instanceof Date) return "a date";
+  if (typeof v === "object") return "a map";
+  if (typeof v === "boolean") return "true/false";
+  return `a ${typeof v}`;
+}
+/** A frontmatter value as written, cut short. */
+function shown(v: unknown): string {
+  const text = typeof v === "string" ? (/^(true|false|yes|no|on|off|y|n|null|~|[\d.+-]+)?$/i.test(v) ? JSON.stringify(v) : v) : Array.isArray(v) ? "[…]" : v !== null && typeof v === "object" ? "{…}" : String(v);
+  return text.length > 40 ? `${text.slice(0, 39)}…` : text;
+}
 const SPEC_FIELDS = new Set(["name", "description", "license", "compatibility", "metadata", "allowed-tools"]);
 /** Fields an agent reads: the spec's, Claude Code's frontmatter reference and Cursor's legacy `globs`. */
 const KNOWN_FIELDS = [
@@ -373,8 +388,12 @@ export function validateSkill(input: SkillInput): Report {
     return i === -1 ? undefined : i + 2;
   };
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim());
-  const name = fm ? str(fm.name) : "";
-  const description = fm ? str(fm.description) : "";
+  // A list, map, number or true/false fails field-type; the other name and description checks then skip that field.
+  const isText = (v: unknown) => v == null || typeof v === "string";
+  const nameIsText = !fm || isText(fm.name);
+  const descriptionIsText = !fm || isText(fm.description);
+  const name = fm && nameIsText ? str(fm.name) : "";
+  const description = fm && descriptionIsText ? str(fm.description) : "";
   const hasFolder = input.files !== undefined || input.folderName !== undefined;
 
   if (input.fileName !== undefined) {
@@ -409,7 +428,7 @@ export function validateSkill(input: SkillInput): Report {
 
   if (fm && !parsed.yamlError) {
     run("name-missing", () => {
-      if (!name) add("name-missing", getRule("name-missing").problem, 2);
+      if (!name && nameIsText) add("name-missing", getRule("name-missing").problem, 2);
     });
     run("name-format", () => {
       if (name && (!NAME_RE.test(name) || name.length > 64)) {
@@ -427,7 +446,7 @@ export function validateSkill(input: SkillInput): Report {
       });
     }
     run("description-missing", () => {
-      if (!description) add("description-missing", getRule("description-missing").problem, 2);
+      if (!description && descriptionIsText) add("description-missing", getRule("description-missing").problem, 2);
     });
     run("description-too-long", () => {
       if (description.length > 1024) {
@@ -441,7 +460,19 @@ export function validateSkill(input: SkillInput): Report {
         add("xml-tags", `${what} in the ${inName ? "name" : "description"}`, fmLine(inName ? "name" : "description"));
       }
     });
+    run("field-type", () => {
+      const wrong: string[] = [];
+      for (const key of ["name", "description", "license", "compatibility"]) {
+        if (!isText(fm[key])) wrong.push(`\`${key}\` is ${typeName(fm[key])}, not a string`);
+      }
+      const tools = fm["allowed-tools"];
+      if (!isText(tools) && !(Array.isArray(tools) && tools.every((t) => typeof t === "string"))) {
+        wrong.push(`\`allowed-tools\` is ${Array.isArray(tools) ? "a list with non-text items" : typeName(tools)}, not a string or a list`);
+      }
+      if (wrong.length) add("field-type", wrong.join("; "), fmLine(/`([^`]+)`/.exec(wrong[0]!)![1]!));
+    });
     run("compatibility-too-long", () => {
+      if (!isText(fm.compatibility)) return;
       const c = str(fm.compatibility);
       if (fm.compatibility !== undefined && (c.length === 0 || c.length > 500)) {
         add("compatibility-too-long", c.length === 0 ? "Compatibility note is empty" : `Compatibility note is ${c.length} characters, over the 500 limit`, fmLine("compatibility"));
@@ -497,6 +528,16 @@ export function validateSkill(input: SkillInput): Report {
       const bad = Object.entries(m as Record<string, unknown>).find(([, v]) => v !== null && typeof v === "object");
       if (bad) add("metadata-format", `\`metadata.${bad[0]}\` is a ${Array.isArray(bad[1]) ? "list" : "map"}, not a string`, fmLine("metadata"));
     });
+    run("field-value", () => {
+      const wrong: [string, string][] = [];
+      for (const key of ["disable-model-invocation", "user-invocable"]) {
+        const v = fm[key];
+        if (v != null && typeof v !== "boolean") wrong.push([key, `\`${key}: ${shown(v)}\` is not true or false`]);
+      }
+      if (fm.context != null && fm.context !== "fork") wrong.push(["context", `\`context: ${shown(fm.context)}\` is not \`fork\``]);
+      if (fm.color != null && !CURSOR_COLORS.includes(fm.color as string)) wrong.push(["color", `\`color: ${shown(fm.color)}\` is not one of Cursor's colors`]);
+      if (wrong.length) add("field-value", wrong.map(([, m]) => m).join("; "), fmLine(wrong[0]![0]));
+    });
     run("non-string-keys", () => {
       const hit = nonStringKeys(parsed.fmLines.join("\n"))[0];
       if (hit) add("non-string-keys", `Key \`${hit.key}\` is not quoted, so YAML may not read it as text`, hit.line + 1);
@@ -512,7 +553,7 @@ export function validateSkill(input: SkillInput): Report {
     });
     run("broad-allowed-tools", () => {
       const raw = fm["allowed-tools"];
-      const list = Array.isArray(raw) ? raw.map(str) : str(raw).split(/[\s,]+(?![^(]*\))/).filter(Boolean);
+      const list = Array.isArray(raw) ? raw.map(str) : !isText(raw) ? [] : str(raw).split(/[\s,]+(?![^(]*\))/).filter(Boolean);
       const broad = list.find((t) => t === "*" || /^(Bash|Shell)$/i.test(t) || /^(Bash|Shell)\(\s*\*\s*\)$/i.test(t) || /^(Bash|Shell)\(\s*\*?:\*\s*\)$/i.test(t));
       if (broad) add("broad-allowed-tools", `allowed-tools pre-approves \`${broad}\``, fmLine("allowed-tools"));
     });

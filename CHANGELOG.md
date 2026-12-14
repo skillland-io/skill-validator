@@ -2,6 +2,14 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.11.0 (2026-12-14)
+
+Scoring change: 2 new rules, so a skill with a wrongly typed or unlisted frontmatter value now scores lower. In the stored SKILL.md copies of the Skillland index (3,895 skills) they flag 1 skill.
+
+- New error: `field-type` (`name`, `description`, `license` or `compatibility` is a YAML list, map, number or true/false instead of a string, or `allowed-tools` is neither a string nor a list of strings). Before, the value was turned into text first, so `name:` followed by `- my-skill` passed every name check and could score 100. When `name` or `description` has the wrong type, the other checks on that field are skipped, so the report shows one finding instead of ones about `[object Object]`. It quotes the "must be a string" errors of the spec's reference validator and Anthropic's skill-creator script, the spec's `allowed-tools` field and Claude Code's frontmatter reference.
+- New warning: `field-value` (`disable-model-invocation` or `user-invocable` is not `true` or `false`, `context` is not `fork`, or Cursor's `color` is not one of its ten colors). A quoted `"yes"` or `context: forked` isn't a value the docs list, so the skill may keep loading on its own or run outside a subagent. It quotes Claude Code's frontmatter reference and Cursor's frontmatter fields.
+- `compatibility-too-long` and `broad-allowed-tools` skip a value that `field-type` flags.
+
 ## 0.10.1 (2026-12-07)
 
 No scoring change. The "did you mean" hint on `non-spec-fields` no longer fires for a known field with a suffix or prefix, such as `description_zh` or `en_description`, which skills add on purpose for translations. In the Skillland index it gave a wrong hint on 31 skills; the right ones (`allowedTools`, `user_invocable`, 26 skills) stay.

@@ -55,6 +55,27 @@ describe("validateSkill", () => {
     expect(reportToMarkdown(validateSkill({ skillMd: "sss" }))).toContain("Body: 1 line, about 1 token.");
   });
 
+  it("reports a non-string name or description once, as field-type", () => {
+    const body = GOOD.split("---\n").slice(2).join("---\n");
+    const listName = validateSkill({ skillMd: `---\nname:\n  - pdf-processing\ndescription: Extracts text and tables from PDF files and fills forms. Use when the user shares a PDF.\n---\n${body}`, folderName: "pdf-processing" });
+    expect(listName.findings.map((f) => f.ruleId)).toEqual(["field-type"]);
+    expect(listName.findings[0]).toMatchObject({ severity: "error", line: 2, message: "`name` is a list, not a string" });
+    expect(listName.areas.find((a) => a.area === "spec")!.grade).toBe("F");
+    const mapDescription = validateSkill({ skillMd: `---\nname: pdf-processing\ndescription:\n  what: Extracts text\n---\n${body}` });
+    expect(mapDescription.findings.map((f) => f.ruleId)).toEqual(["field-type"]);
+    expect(mapDescription.findings[0]!.message).toBe("`description` is a map, not a string");
+    expect(JSON.stringify(mapDescription)).not.toContain("[object Object]");
+    const numbers = validateSkill({ skillMd: `---\nname: 123\ndescription: true\n---\n${body}` });
+    expect(numbers.findings.map((f) => f.message)).toContain("`name` is a number, not a string; `description` is true/false, not a string");
+  });
+
+  it("names each unlisted value in field-value", () => {
+    const r = validateSkill({ skillMd: GOOD.replace("---\n\n#", 'disable-model-invocation: "yes"\ncontext: forked\n---\n\n#') });
+    const f = r.findings.find((x) => x.ruleId === "field-value")!;
+    expect(f).toMatchObject({ severity: "warning", line: 4 });
+    expect(f.message).toBe('`disable-model-invocation: "yes"` is not true or false; `context: forked` is not `fork`');
+  });
+
   it("flags invalid YAML", () => {
     expect(ids("---\nname: [unclosed\n---\nbody\n")).toContain("frontmatter-invalid-yaml");
   });

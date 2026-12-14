@@ -58,6 +58,11 @@ export const S = {
     `${SPEC}#compatibility-field`,
     "Must be 1-500 characters if provided",
   ),
+  specAllowedTools: src(
+    "Agent Skills specification: allowed-tools field",
+    `${SPEC}#allowed-tools-field`,
+    "A space-separated string of tools that are pre-approved to run",
+  ),
   specMetadata: src(
     "Agent Skills specification: metadata field",
     `${SPEC}#metadata-field`,
@@ -92,6 +97,11 @@ export const S = {
     "skills-ref, the spec's reference validator",
     "https://github.com/agentskills/agentskills/blob/main/skills-ref/src/skills_ref/validator.py",
     "Unexpected fields in frontmatter",
+  ),
+  skillsRefString: src(
+    "skills-ref, the spec's reference validator",
+    "https://github.com/agentskills/agentskills/blob/main/skills-ref/src/skills_ref/validator.py",
+    "Field 'name' must be a non-empty string … Field 'description' must be a non-empty string … Field 'compatibility' must be a string",
   ),
   skillsRefYaml: src(
     "skills-ref, the spec's reference validator",
@@ -294,6 +304,11 @@ export const S = {
     `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`,
     "Description cannot contain angle brackets (< or >)",
   ),
+  anthropicString: src(
+    "Anthropic: skill-creator validation script",
+    `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`,
+    "Name must be a string, got … Description must be a string, got … Compatibility must be a string, got",
+  ),
   anthropicSkillFile: src("Anthropic: skill-creator validation script", `${ANTHROPIC_CREATOR}/scripts/quick_validate.py`, "SKILL.md not found"),
   anthropicKeys: src(
     "Anthropic: skill-creator validation script",
@@ -361,6 +376,22 @@ export const S = {
     `${CC}#pre-approve-tools-for-a-skill`,
     "A skill can grant itself broad tool access, so review the `allowed-tools` of skills checked into a repository before you run Claude Code there.",
   ),
+  ccAllowedToolsType: src(
+    "Claude Code: frontmatter reference",
+    `${CC}#frontmatter-reference`,
+    "Accepts a space- or comma-separated string, or a YAML list.",
+  ),
+  ccDisableModel: src(
+    "Claude Code: frontmatter reference",
+    `${CC}#frontmatter-reference`,
+    "Set to `true` to prevent Claude from automatically loading this skill.",
+  ),
+  ccUserInvocable: src(
+    "Claude Code: frontmatter reference",
+    `${CC}#frontmatter-reference`,
+    "Set to `false` when only Claude should invoke the skill",
+  ),
+  ccContext: src("Claude Code: frontmatter reference", `${CC}#frontmatter-reference`, "Set to `fork` to run in a forked subagent context."),
   ccPlaceholders: src(
     "Claude Code: available string substitutions",
     `${CC}#available-string-substitutions`,
@@ -416,6 +447,11 @@ export const S = {
     "Cursor: Agent Skills, frontmatter fields",
     `${CURSOR}#frontmatter-fields`,
     "… whose `SKILL.md` can't be read, has frontmatter that doesn't parse, or has no `description` shows a warning in the run that names the skill.",
+  ),
+  cursorColor: src(
+    "Cursor: Agent Skills, frontmatter fields",
+    `${CURSOR}#frontmatter-fields`,
+    "Badge color when the skill is used as a Custom Mode. One of `default`, `green`, `cyan`, `blue`, `purple`, `magenta`, `orange`, `yellow`, `red`, or `brand`.",
   ),
   cursorGlobs: src(
     "Cursor: scoping a skill to specific files",
