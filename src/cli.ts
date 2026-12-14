@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { failsAreaGrade, parseAreaGrade, toAnnotations, toSummary } from "./github";
-import { RULES, reportToMarkdown, validateSkill } from "./index";
+import { RULES, reportToMarkdown, skillNameOf, validateSkill } from "./index";
 import type { Report } from "./types";
 
 const HELP = `Usage: skillland check <path> [options]
@@ -101,10 +101,8 @@ function readSkill(skill: Skill, others: { name: string; path: string }[] | unde
 
 /** The name an agent lists a skill under: frontmatter `name`, else the folder name. */
 function skillName(skill: Skill): string {
-  const text = fs.readFileSync(path.join(skill.dir, skill.fileName), "utf8").replace(/^\uFEFF/, "");
-  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-  const line = m ? /^name:\s*(.+?)\s*$/m.exec(m[1]!) : null;
-  const name = line ? line[1]!.replace(/^(["'])(.*)\1$/, "$2").trim() : "";
+  // The same parsed name the skill's own checks use, so a list or a block scalar compares the same both ways.
+  const name = skillNameOf(fs.readFileSync(path.join(skill.dir, skill.fileName), "utf8"));
   return name || path.basename(path.resolve(skill.dir));
 }
 

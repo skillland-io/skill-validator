@@ -73,6 +73,18 @@ describe("CLI", () => {
     for (const r of results) expect(rules(r)).toContain("duplicate-name");
   });
 
+  it("compares the parsed name both ways for duplicate-name", () => {
+    write("folded/a/deploy/SKILL.md", SKILL("deploy").replace("name: deploy", "name: >-\n  deploy"));
+    write("folded/b/deploy/SKILL.md", SKILL("deploy"));
+    const { results } = run(["check", "folded"]);
+    for (const r of results) expect(rules(r)).toContain("duplicate-name");
+    write("listed/a/deploy/SKILL.md", SKILL("deploy").replace("name: deploy", "name: [deploy]"));
+    write("listed/b/other/SKILL.md", SKILL("other").replace("name: other", "name: deploy"));
+    const listed = run(["check", "listed"]).results;
+    // The list name fails field-type and falls back to its folder, deploy, on both sides.
+    for (const r of listed) expect(rules(r)).toContain("duplicate-name");
+  });
+
   it("--installed finds personal and project skills, follows symlinks and counts each folder once", () => {
     const home = path.join(tmp, "home");
     write("home/.claude/skills/deploy/SKILL.md", SKILL("deploy"));

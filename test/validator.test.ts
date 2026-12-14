@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RULES, gradeFor, nameKey, reportToMarkdown, scoreAreas, scoreFindings, suggestField, validateSkill } from "../src/index";
+import { RULES, gradeFor, nameKey, reportToMarkdown, scoreAreas, scoreFindings, skillNameOf, suggestField, validateSkill } from "../src/index";
 
 const GOOD = `---
 name: pdf-processing
@@ -67,6 +67,16 @@ describe("validateSkill", () => {
     expect(JSON.stringify(mapDescription)).not.toContain("[object Object]");
     const numbers = validateSkill({ skillMd: `---\nname: 123\ndescription: true\n---\n${body}` });
     expect(numbers.findings.map((f) => f.message)).toContain("`name` is a number, not a string; `description` is true/false, not a string");
+  });
+
+  it("flags a name YAML 1.1 reads as true/false, a number or a date, and reads the name as the checks do", () => {
+    const yes = validateSkill({ skillMd: GOOD.replace("name: pdf-processing", "name: yes") });
+    expect(yes.findings.map((f) => f.message)).toContain("`name: yes` reads as true/false in YAML 1.1 parsers, not a string");
+    expect(yes.findings.map((f) => f.ruleId)).not.toContain("name-format");
+    expect(skillNameOf(GOOD.replace("name: pdf-processing", "name: >-\n  pdf-processing"))).toBe("pdf-processing");
+    expect(skillNameOf(GOOD.replace("name: pdf-processing", "name: [pdf-processing]"))).toBe("");
+    expect(skillNameOf(GOOD.replace("name: pdf-processing", "name: yes"))).toBe("");
+    expect(skillNameOf(GOOD.replace("name: pdf-processing", 'name: "yes"'))).toBe("yes");
   });
 
   it("names each unlisted value in field-value", () => {

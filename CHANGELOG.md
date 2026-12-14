@@ -2,6 +2,14 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.11.1 (2026-12-14)
+
+No change for the Skillland index (the stored SKILL.md copies get the same findings). CLI runs over many skills can differ.
+
+- `field-type` also flags an unquoted `name`, `description`, `license` or `compatibility` that YAML 1.1 parsers, such as PyYAML in Anthropic's skill-creator script, read as true/false, a number or a date: `name: yes`, `name: 2024-01-01`. Quote it to keep it text. `name: true` and `name: 2024` were already flagged in 0.11.0.
+- `duplicate-name` in the CLI now compares the name each skill's own checks use, read from the parsed frontmatter. Before, the other skills' names came from the raw `name:` line, so a `>-` block scalar or a list was compared as written and only one of two matching skills was flagged.
+- New export: `skillNameOf()`.
+
 ## 0.11.0 (2026-12-14)
 
 Scoring change: 2 new rules, so a skill with a wrongly typed or unlisted frontmatter value now scores lower. In the stored SKILL.md copies of the Skillland index (3,895 skills) they flag 1 skill.

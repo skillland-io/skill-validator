@@ -234,6 +234,30 @@ const tokens = (text: string) => Math.ceil(text.length / 4);
 const NON_STRING_KEY_RE = /^(true|false|yes|no|on|off|y|n|null|~|[-+]?(\d[\d_]*)?\.?\d+([eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|\d{4}-\d{2}-\d{2})$/i;
 const CLAUDE_ONLY_PLACEHOLDER_RE = /\$ARGUMENTS\b|\$\{CLAUDE_(SKILL|PROJECT)_DIR\}/;
 
+/** Top-level fields whose value is an unquoted word that YAML 1.1 parsers, such as PyYAML, read as a number, true/false or a date. */
+function yaml11NonStrings(fmText: string, keys: string[]): { key: string; raw: string }[] {
+  const out: { key: string; raw: string }[] = [];
+  const doc = parseDocument(fmText, { uniqueKeys: false, logLevel: "silent" });
+  if (!isMap(doc.contents)) return out;
+  for (const item of doc.contents.items) {
+    const k = isScalar(item.key) ? String(item.key.value) : "";
+    const v = item.value;
+    if (keys.includes(k) && isScalar(v) && v.type === "PLAIN" && typeof v.value === "string" && v.range) {
+      const raw = fmText.slice(v.range[0], v.range[1]).trim();
+      if (NON_STRING_KEY_RE.test(raw)) out.push({ key: k, raw });
+    }
+  }
+  return out;
+}
+
+/** The skill's name as the validator reads it: the frontmatter `name` when field-type accepts it, else "". */
+export function skillNameOf(skillMd: string): string {
+  const parsed = parseSkill(skillMd);
+  const fm = parsed.frontmatter;
+  if (!fm || parsed.yamlError || typeof fm.name !== "string") return "";
+  return yaml11NonStrings(parsed.fmLines.join("\n"), ["name"]).length ? "" : fm.name.trim();
+}
+
 /** Every unquoted frontmatter key, at any depth, that YAML may read as something other than text. */
 function nonStringKeys(fmText: string): { key: string; line: number }[] {
   const out: { key: string; line: number }[] = [];
@@ -390,8 +414,10 @@ export function validateSkill(input: SkillInput): Report {
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim());
   // A list, map, number or true/false fails field-type; the other name and description checks then skip that field.
   const isText = (v: unknown) => v == null || typeof v === "string";
-  const nameIsText = !fm || isText(fm.name);
-  const descriptionIsText = !fm || isText(fm.description);
+  const yaml11 = fm && !parsed.yamlError ? yaml11NonStrings(parsed.fmLines.join("\n"), ["name", "description", "license", "compatibility"]) : [];
+  const yaml11Keys = new Set(yaml11.map((y) => y.key));
+  const nameIsText = !fm || (isText(fm.name) && !yaml11Keys.has("name"));
+  const descriptionIsText = !fm || (isText(fm.description) && !yaml11Keys.has("description"));
   const name = fm && nameIsText ? str(fm.name) : "";
   const description = fm && descriptionIsText ? str(fm.description) : "";
   const hasFolder = input.files !== undefined || input.folderName !== undefined;
@@ -465,6 +491,7 @@ export function validateSkill(input: SkillInput): Report {
       for (const key of ["name", "description", "license", "compatibility"]) {
         if (!isText(fm[key])) wrong.push(`\`${key}\` is ${typeName(fm[key])}, not a string`);
       }
+      for (const { key, raw } of yaml11) wrong.push(`\`${key}: ${raw}\` reads as ${/^\d{4}-\d{2}-\d{2}$/.test(raw) ? "a date" : /^(true|false|yes|no|on|off|y|n)$/i.test(raw) ? "true/false" : /^(null|~)$/.test(raw) ? "empty" : "a number"} in YAML 1.1 parsers, not a string`);
       const tools = fm["allowed-tools"];
       if (!isText(tools) && !(Array.isArray(tools) && tools.every((t) => typeof t === "string"))) {
         wrong.push(`\`allowed-tools\` is ${Array.isArray(tools) ? "a list with non-text items" : typeName(tools)}, not a string or a list`);
