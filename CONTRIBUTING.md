@@ -5,7 +5,7 @@ Thanks for helping. This project has one firm rule: **every check must be backed
 ## What counts as a source
 
 - The [Agent Skills specification](https://agentskills.io/specification) and its other pages, including the skills-ref validator.
-- Skill documentation from vendors whose agents load skills: Anthropic (platform docs and Claude Code docs), OpenAI, Cursor, and others that adopt the spec.
+- Skill documentation from vendors whose agents load skills: Anthropic (platform docs and Claude Code docs), OpenAI, Grok Build, and others that adopt the spec.
 - Validation scripts those vendors publish, such as `quick_validate.py` in Anthropic's and OpenAI's skill-creator skills.
 - For security rules, an established security body such as OWASP, alongside the vendor guidance it applies to.
 

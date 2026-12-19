@@ -15,8 +15,8 @@ fails the skill-file-name rule. Skills checked together are compared by name.
 
 Options:
   --installed             Check every skill installed on this machine and in the current project:
-                          ~/.claude/skills, ~/.agents/skills, ~/.codex/skills, ~/.cursor/skills and
-                          .claude/skills, .agents/skills, .codex/skills, .cursor/skills from the current
+                          ~/.claude/skills, ~/.agents/skills, ~/.codex/skills, ~/.cursor/skills,
+                          ~/.grok/skills and the same folders without ~ from the current
                           folder up to the repository root. Plugin skills are not included.
   --format <f>            text (default), json, or github: annotations on each finding's line
                           in the pull request, plus a job summary when GITHUB_STEP_SUMMARY is set
@@ -122,7 +122,8 @@ function findSkills(target: string): Skill[] {
     .map((p) => ({ dir: path.join(target, path.dirname(p)), fileName: path.posix.basename(p), label: label(path.join(target, path.dirname(p))) }));
 }
 
-const SKILL_DIRS = [".claude/skills", ".agents/skills", ".codex/skills", ".cursor/skills"];
+/** Grok Build (formerly Cursor) reads `.cursor/skills` in its Agents Window and `.grok/skills` in its Terminal UI. */
+const SKILL_DIRS = [".claude/skills", ".agents/skills", ".codex/skills", ".cursor/skills", ".grok/skills"];
 
 /** Project folders from the current one up to the repository root (or only the current one outside a repository). */
 function projectDirs(): string[] {

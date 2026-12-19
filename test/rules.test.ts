@@ -253,7 +253,7 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
       skill(),
       skill({ fm: "disable-model-invocation: true\nuser-invocable: false\ncontext: fork\nagent: Explore\ncolor: brand" }),
       skill({ fm: "disable-model-invocation: false\nuser-invocable: true\ncolor: green" }),
-      // Cursor falls back to its default badge for an unknown color.
+      // Grok Build falls back to its default badge for an unknown color.
       skill({ fm: "color: pink" }),
       skill({ fm: "context: fork\nbackground: false\nshell: powershell" }),
       skill({ fm: "context:" }),

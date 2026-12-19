@@ -10,9 +10,9 @@ Website: **[skillland.io](https://skillland.io)**. Check a skill in the browser,
 
 ![skillland check prints a score, a grade and each finding for a skill](https://raw.githubusercontent.com/skillland-io/skill-validator/main/.github/preview.png)
 
-Lints agent skills (`SKILL.md` folders) for Claude Code, Codex, Cursor and any other agent that follows the [Agent Skills specification](https://agentskills.io/specification).
+Lints agent skills (`SKILL.md` folders) for Claude Code, Codex, Grok Build (formerly Cursor) and any other agent that follows the [Agent Skills specification](https://agentskills.io/specification).
 
-Every rule quotes, word for word, the sentence of official guidance it relies on: the spec, Anthropic's and Claude Code's docs (including Anthropic's guide to vetting skills for enterprise use), OpenAI's and Cursor's docs, the validation scripts Anthropic and OpenAI ship with their skill creators, NVIDIA's skill docs and SkillEvaluator reference, and the OWASP Agentic Skills Top 10. Where a rule needs a number the sources leave open, such as a length threshold, the rule says so in `ourCall`.
+Every rule quotes, word for word, the sentence of official guidance it relies on: the spec, Anthropic's and Claude Code's docs (including Anthropic's guide to vetting skills for enterprise use), OpenAI's and Grok Build's docs, the validation scripts Anthropic and OpenAI ship with their skill creators, NVIDIA's skill docs and SkillEvaluator reference, and the OWASP Agentic Skills Top 10. Where a rule needs a number the sources leave open, such as a length threshold, the rule says so in `ourCall`.
 
 The same rules score the public skills on [skillland.io](https://skillland.io). Each rule has a page at [skillland.io/validate/rules](https://skillland.io/validate/rules).
 
@@ -30,7 +30,7 @@ To check every skill installed on your machine and in the current project at onc
 npx -p @skillland/validator skillland check --installed
 ```
 
-It reads `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` and `~/.cursor/skills`, plus the same folders without `~` from the current folder up to the repository root. Symlinked skill folders are followed and each is checked once. Plugin skills are left out, since Claude Code runs them under their plugin's name.
+It reads `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.cursor/skills` and `~/.grok/skills`, plus the same folders without `~` from the current folder up to the repository root. Symlinked skill folders are followed and each is checked once. Plugin skills are left out, since Claude Code runs them under their plugin's name.
 
 | Option | What it does |
 | --- | --- |
@@ -60,7 +60,7 @@ Or call the CLI in any CI:
 
 ## From your agent
 
-[skillland-io/skills](https://github.com/skillland-io/skills) has three agent skills for Claude Code, Codex and Cursor that run this CLI: `skillland-validate` reports the findings, `skillland-fix` edits the skill and checks again until it scores A, and `skillland-build` writes a new skill and checks it.
+[skillland-io/skills](https://github.com/skillland-io/skills) has three agent skills for Claude Code, Codex and Grok Build that run this CLI: `skillland-validate` reports the findings, `skillland-fix` edits the skill and checks again until it scores A, and `skillland-build` writes a new skill and checks it.
 
 ```bash
 npx skills add skillland-io/skills

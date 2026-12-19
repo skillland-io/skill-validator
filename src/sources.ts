@@ -444,27 +444,27 @@ export const S = {
   ),
 
   cursorName: src(
-    "Cursor: Agent Skills, frontmatter fields",
+    "Grok Build: Agent Skills, frontmatter fields",
     `${CURSOR}#frontmatter-fields`,
     "Skill identifier. Lowercase letters, numbers, and hyphens only. Must match the parent folder name.",
   ),
   cursorDescription: src(
-    "Cursor: Agent Skills, frontmatter fields",
+    "Grok Build: Agent Skills, frontmatter fields",
     `${CURSOR}#frontmatter-fields`,
     "Describes what the skill does and when to use it. Used by the agent to determine relevance.",
   ),
   cursorParse: src(
-    "Cursor: Agent Skills, frontmatter fields",
+    "Grok Build: Agent Skills, frontmatter fields",
     `${CURSOR}#frontmatter-fields`,
     "… whose `SKILL.md` can't be read, has frontmatter that doesn't parse, or has no `description` shows a warning in the run that names the skill.",
   ),
   cursorGlobs: src(
-    "Cursor: scoping a skill to specific files",
+    "Grok Build: scoping a skill to specific files",
     `${CURSOR}#scoping-a-skill-to-specific-files`,
     "The legacy `globs` field is still accepted as a fallback for older skills, but new skills should use `paths`.",
   ),
   cursorSideEffects: src(
-    "Cursor: disabling automatic invocation",
+    "Grok Build: disabling automatic invocation",
     `${CURSOR}#disabling-automatic-invocation`,
     "Set `disable-model-invocation: true` to make a skill behave like a traditional slash command",
   ),

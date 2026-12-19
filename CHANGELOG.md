@@ -11,9 +11,10 @@ Scoring change: one new rule, and four rules flag fewer skills. In the stored SK
 - `long-body-no-references` stays quiet above 500 lines, where `body-too-long` already says to move detail into reference files. 65 skills stop losing points twice for one problem.
 - `windows-paths` flags only backslash paths into the skill's own folders, such as `scripts\helper.py`. Windows install paths such as `C:\Program Files\...` and PowerShell's `.\file.ps1` are no longer flagged (20 -> 3 skills).
 - `metadata-format` is a suggestion instead of a warning. Some agents publish nested `metadata` maps of their own, and the spec's reference validator turns values into text instead of failing.
-- `field-value` checks Claude Code's `background` (true or false) and `shell` (`bash` or `powershell`), and no longer checks Cursor's `color`, which Cursor says falls back to its default badge.
+- `field-value` checks Claude Code's `background` (true or false) and `shell` (`bash` or `powershell`), and no longer checks Grok Build's `color`, which falls back to the default badge.
 - `duplicate-name` compares names exactly. Claude Code's docs no longer say it ignores case and invisible characters, and now say a look-alike letter from another alphabet makes a different name. The quote is removed.
-- Sources: the Cursor docs moved to docs.grok.com/build/agents-window/skills, and the links follow. `description-no-trigger` quotes Codex's "Explain when to use the skill and when to skip it." `description-too-long` no longer says Codex always shortens descriptions: since Codex CLI 0.176.0 the skill list carries names only unless the user turns descriptions on.
+- Cursor is now Grok Build, and its docs moved to docs.grok.com/build/agents-window/skills. Rule texts, source labels and links follow. `check --installed` also reads `~/.grok/skills` and `.grok/skills`, where the Grok Build Terminal UI keeps skills.
+- Sources: `description-no-trigger` quotes Codex's "Explain when to use the skill and when to skip it." `description-too-long` no longer says Codex always shortens descriptions: since Codex CLI 0.176.0 the skill list carries names only unless the user turns descriptions on.
 - `icon` and `color` count as known fields, so they get no typo hint.
 
 ## 0.11.2 (2026-12-14)

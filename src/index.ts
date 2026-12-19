@@ -50,7 +50,7 @@ function shown(v: unknown): string {
   return text.length > 40 ? `${text.slice(0, 39)}…` : text;
 }
 const SPEC_FIELDS = new Set(["name", "description", "license", "compatibility", "metadata", "allowed-tools"]);
-/** Fields an agent reads: the spec's, Claude Code's frontmatter reference and Cursor's legacy `globs`. */
+/** Fields an agent reads: the spec's, Claude Code's frontmatter reference and Grok Build's legacy `globs`. */
 const KNOWN_FIELDS = [
   ...SPEC_FIELDS,
   "when_to_use",

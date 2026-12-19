@@ -1,13 +1,14 @@
 {
   "name": "@skillland/validator",
   "version": "0.12.0",
-  "description": "Lint SKILL.md agent skills against the Agent Skills spec and the official guidance from Anthropic, OpenAI and Cursor. Every rule quotes its source.",
+  "description": "Lint SKILL.md agent skills against the Agent Skills spec and the official guidance from Anthropic, OpenAI, xAI (Grok Build). Every rule quotes its source.",
   "keywords": [
     "agent-skills",
     "skill.md",
     "claude-code",
     "codex",
     "cursor",
+    "grok-build",
     "lint",
     "validator"
   ],
