@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RULES, validateSkill } from "../src/index";
+import { RULES, RULES_BY_ID, getRule, validateSkill } from "../src/index";
 import type { SkillInput } from "../src/types";
 
 /**
@@ -543,5 +543,23 @@ describe("notes", () => {
     const r = validateSkill(skill({ files: { "bin/tool.exe": "" }, body: withText("curl https://api.acme.io/status") }));
     const failed = new Set(r.findings.filter((f) => f.severity !== "note").map((f) => f.ruleId));
     expect(failed.size + r.passed.length + r.skipped.length + r.blocked.length + r.notApplicable.length + r.noted.length).toBe(RULES.length);
+  });
+});
+
+describe("rule lookup", () => {
+  it("resolves every rule by id", () => {
+    for (const rule of RULES) {
+      expect(getRule(rule.id)).toBe(rule);
+      expect(RULES_BY_ID[rule.id]).toBe(rule);
+    }
+  });
+
+  it("keeps rule ids unique", () => {
+    expect(new Set(RULES.map((r) => r.id)).size).toBe(RULES.length);
+    expect(Object.keys(RULES_BY_ID)).toHaveLength(RULES.length);
+  });
+
+  it("throws for an unknown rule id", () => {
+    expect(() => getRule("no-such-rule")).toThrowError(new Error("Unknown rule: no-such-rule"));
   });
 });
