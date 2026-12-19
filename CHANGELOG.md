@@ -2,6 +2,20 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## 0.12.0 (2026-12-19)
+
+Scoring change: one new rule, and four rules flag fewer skills. In the stored SKILL.md copies of the Skillland index (3,895 skills), 228 skills move up a grade and 16 move down.
+
+- New rule `misspelled-field` (warning): a field that is one or two letters away from a documented one, such as `allowedTools` for `allowed-tools`. Claude Code ignores such a field without an error, so it was a real bug priced as a 2-point suggestion. These fields no longer appear in `non-spec-fields`. 26 skills.
+- `description-no-trigger` skips skills with `disable-model-invocation: true`, since no agent matches on their description (61 skills), and now accepts `Trigger:` followed by a space or a slash (23 skills).
+- `long-body-no-references` stays quiet above 500 lines, where `body-too-long` already says to move detail into reference files. 65 skills stop losing points twice for one problem.
+- `windows-paths` flags only backslash paths into the skill's own folders, such as `scripts\helper.py`. Windows install paths such as `C:\Program Files\...` and PowerShell's `.\file.ps1` are no longer flagged (20 -> 3 skills).
+- `metadata-format` is a suggestion instead of a warning. Some agents publish nested `metadata` maps of their own, and the spec's reference validator turns values into text instead of failing.
+- `field-value` checks Claude Code's `background` (true or false) and `shell` (`bash` or `powershell`), and no longer checks Cursor's `color`, which Cursor says falls back to its default badge.
+- `duplicate-name` compares names exactly. Claude Code's docs no longer say it ignores case and invisible characters, and now say a look-alike letter from another alphabet makes a different name. The quote is removed.
+- Sources: the Cursor docs moved to docs.grok.com/build/agents-window/skills, and the links follow. `description-no-trigger` quotes Codex's "Explain when to use the skill and when to skip it." `description-too-long` no longer says Codex always shortens descriptions: since Codex CLI 0.176.0 the skill list carries names only unless the user turns descriptions on.
+- `icon` and `color` count as known fields, so they get no typo hint.
+
 ## 0.11.2 (2026-12-14)
 
 No scoring change. The Claude Code quote on `permission-bypass` follows Anthropic's edit to its permission modes page, which now says `bypassPermissions` disables "most" permission prompts and safety checks. The rule itself is unchanged.

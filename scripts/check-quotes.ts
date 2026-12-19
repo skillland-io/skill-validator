@@ -23,6 +23,7 @@ function readableUrl(url: string): string {
     case "learn.chatgpt.com":
     case "cursor.com":
     case "docs.nvidia.com":
+    case "docs.grok.com":
       return `${u.origin}${p}.md`;
     default:
       return `${u.origin}${p}`;

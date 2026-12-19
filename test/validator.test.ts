@@ -141,7 +141,9 @@ describe("validateSkill", () => {
   it("checks body length and structure", () => {
     const long = `---\nname: big\ndescription: Builds large things from many parts and checks them. Use when the user asks for a big build.\n---\n${"plain line\n".repeat(520)}`;
     const found = ids(long);
-    expect(found).toEqual(expect.arrayContaining(["body-too-long", "long-body-no-references", "no-steps", "no-examples"]));
+    expect(found).toEqual(expect.arrayContaining(["body-too-long", "no-steps", "no-examples"]));
+    // body-too-long already says to move detail out, so the reference rule doesn't charge a second time.
+    expect(found).not.toContain("long-body-no-references");
     expect(ids("---\nname: empty\ndescription: Does nothing at all for anybody, ever. Use when you want nothing.\n---\n")).toContain("body-empty");
   });
 
@@ -157,9 +159,17 @@ describe("validateSkill", () => {
     expect(ids(`${GOOD}\nUse npx so you always run the latest version of the CLI.\n`)).not.toContain("time-sensitive");
   });
 
-  it("allows Windows drive paths inside code blocks only", () => {
+  it("skips the trigger check when automatic invocation is off", () => {
+    const md = GOOD.replace(/description: .*\n/, "description: Extracts text and tables from PDF files and fills in forms quickly.\ndisable-model-invocation: true\n");
+    const report = validateSkill({ skillMd: md });
+    expect(report.notApplicable).toContain("description-no-trigger");
+    expect(report.findings.map((f) => f.ruleId)).not.toContain("description-no-trigger");
+  });
+
+  it("leaves Windows install paths alone, in prose and in code", () => {
     expect(ids(`${GOOD}\n\`\`\`powershell\ncd C:\\Users\\me\n\`\`\`\n`)).not.toContain("windows-paths");
-    expect(ids(`${GOOD}\nOpen C:\\Users\\me first.\n`)).toContain("windows-paths");
+    expect(ids(`${GOOD}\nOpen C:\\Users\\me first.\n`)).not.toContain("windows-paths");
+    expect(ids(`${GOOD}\nOn Windows it lives in \`C:\\Program Files\\Adobe\\AfterFX.exe\`.\n`)).not.toContain("windows-paths");
   });
 
   it("flags any angle bracket in the description", () => {
@@ -501,23 +511,24 @@ describe("misspelled fields", () => {
     }
   });
 
-  it("adds the hint to the non-spec-fields finding and points at the typo's line", () => {
+  it("reports a typo as misspelled-field, not as a non-spec field, at the typo's line", () => {
     const md = GOOD.replace("---\n\n#", "argument-hint: [file]\nallowed_tools: Read\n---\n\n#");
-    const f = validateSkill({ skillMd: md }).findings.find((x) => x.ruleId === "non-spec-fields")!;
-    expect(f.message).toBe(
-      "Frontmatter fields outside the spec: `argument-hint`, `allowed_tools`. Did you mean `allowed-tools` instead of `allowed_tools`? Claude Code ignores a misspelled field without an error",
-    );
-    expect(f.line).toBe(5);
-    expect(f.severity).toBe("info");
+    const findings = validateSkill({ skillMd: md }).findings;
+    const typo = findings.find((x) => x.ruleId === "misspelled-field")!;
+    expect(typo.message).toBe("Did you mean `allowed-tools` instead of `allowed_tools`?");
+    expect(typo.line).toBe(5);
+    expect(typo.severity).toBe("warning");
+    const extra = findings.find((x) => x.ruleId === "non-spec-fields")!;
+    expect(extra.message).toBe("Frontmatter fields outside the spec: `argument-hint`");
+    expect(extra.severity).toBe("info");
   });
 });
 
 describe("skill-file-name and duplicate-name", () => {
-  it("compares names the way Claude Code does", () => {
-    expect(nameKey("Deploy")).toBe(nameKey("deploy"));
-    expect(nameKey("de\u200Bploy")).toBe(nameKey("deploy"));
-    expect(nameKey("ｄｅｐｌｏｙ")).toBe(nameKey("deploy"));
-    expect(nameKey("pdf\u2013tools")).toBe(nameKey("pdf-tools"));
+  it("compares names exactly, as Claude Code's docs now describe", () => {
+    expect(nameKey(" deploy ")).toBe(nameKey("deploy"));
+    expect(nameKey("de\u0301ploy")).toBe(nameKey("d\u00E9ploy"));
+    expect(nameKey("\u0440df")).not.toBe(nameKey("pdf"));
     expect(nameKey("deploy-staging")).not.toBe(nameKey("deploy"));
   });
 
@@ -535,7 +546,7 @@ describe("skill-file-name and duplicate-name", () => {
     expect(f.message).toBe("Name `pdf-processing` is also used by `copy-1`, `copy-2`, `copy-3` and 1 more");
     expect(f.line).toBe(2);
     const noName = GOOD.replace("name: pdf-processing\n", "");
-    const g = validateSkill({ skillMd: noName, folderName: "pdf-processing", files: {}, otherSkills: [{ name: "PDF-processing", path: "x" }] });
+    const g = validateSkill({ skillMd: noName, folderName: "pdf-processing", files: {}, otherSkills: [{ name: "pdf-processing", path: "x" }] });
     expect(g.findings.some((x) => x.ruleId === "duplicate-name")).toBe(true);
   });
 
@@ -543,6 +554,7 @@ describe("skill-file-name and duplicate-name", () => {
     const file = RULES.find((r) => r.id === "skill-file-name")!;
     const dup = RULES.find((r) => r.id === "duplicate-name")!;
     expect([file.severity, file.category, dup.severity, dup.category]).toEqual(["error", "spec", "warning", "spec"]);
-    for (const r of [file, dup]) expect(r.sources.length).toBeGreaterThanOrEqual(3);
+    expect(file.sources.length).toBeGreaterThanOrEqual(3);
+    expect(dup.sources.length).toBeGreaterThanOrEqual(2);
   });
 });

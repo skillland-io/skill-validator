@@ -12,7 +12,7 @@ const CC = "https://code.claude.com/docs/en/skills";
 const CODEX = "https://learn.chatgpt.com/docs/build-skills";
 const ENTERPRISE = "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise";
 const OWASP_AST = "https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main";
-const CURSOR = "https://cursor.com/docs/skills";
+const CURSOR = "https://docs.grok.com/build/agents-window/skills";
 const ANTHROPIC_CREATOR = "https://github.com/anthropics/skills/blob/main/skills/skill-creator";
 const OPENAI_CREATOR = "https://github.com/openai/skills/blob/main/skills/.system/skill-creator";
 const NV = "https://docs.nvidia.com/skills";
@@ -356,11 +356,6 @@ export const S = {
     `${CC}#resolve-skills-that-share-a-name`,
     "Enterprise over personal, and personal over project. With `deploy` in both `~/.claude/skills/` and the project's `.claude/skills/`, `/deploy` runs the personal one",
   ),
-  ccNameCompare: src(
-    "Claude Code: when a synced skill name matches another command",
-    `${CC}#when-a-synced-skill-name-matches-another-command`,
-    "When it compares names, Claude Code ignores case, spacing, and invisible characters",
-  ),
   ccOutside: src(
     "Claude Code: using skill frontmatter outside Claude Code",
     `${CC}#using-skill-frontmatter-outside-claude-code`,
@@ -392,6 +387,16 @@ export const S = {
     "Set to `false` when only Claude should invoke the skill",
   ),
   ccContext: src("Claude Code: frontmatter reference", `${CC}#frontmatter-reference`, "Set to `fork` to run in a forked subagent context."),
+  ccBackground: src(
+    "Claude Code: frontmatter reference",
+    `${CC}#frontmatter-reference`,
+    "Only applies with `context: fork`. Set to `false` to wait for the forked subagent's result in the turn that invoked the skill",
+  ),
+  ccShell: src(
+    "Claude Code: frontmatter reference",
+    `${CC}#frontmatter-reference`,
+    "Shell to use for `` !`command` `` and ` ```! ` blocks in this skill. Accepts `bash` or `powershell`.",
+  ),
   ccPlaceholders: src(
     "Claude Code: available string substitutions",
     `${CC}#available-string-substitutions`,
@@ -414,6 +419,11 @@ export const S = {
     "OpenAI: build skills",
     `${CODEX}#how-chatgpt-and-codex-use-skills`,
     "Because implicit matching depends on `description`, write concise descriptions with clear scope and boundaries. Front-load the key use case and trigger words so a host can still match the skill if descriptions are shortened.",
+  ),
+  codexWhenSkip: src(
+    "OpenAI: build skills, skill descriptions in Codex CLI",
+    `${CODEX}#skill-descriptions-in-codex-cli`,
+    "Keep the required `description` concise. Explain when to use the skill and when to skip it.",
   ),
   codexSteps: src("OpenAI: build skills, best practices", `${CODEX}#best-practices`, "Write imperative steps with explicit inputs and outputs."),
   codexImplicit: src(
@@ -447,11 +457,6 @@ export const S = {
     "Cursor: Agent Skills, frontmatter fields",
     `${CURSOR}#frontmatter-fields`,
     "… whose `SKILL.md` can't be read, has frontmatter that doesn't parse, or has no `description` shows a warning in the run that names the skill.",
-  ),
-  cursorColor: src(
-    "Cursor: Agent Skills, frontmatter fields",
-    `${CURSOR}#frontmatter-fields`,
-    "Badge color when the skill is used as a Custom Mode. One of `default`, `green`, `cyan`, `blue`, `purple`, `magenta`, `orange`, `yellow`, `red`, or `brand`.",
   ),
   cursorGlobs: src(
     "Cursor: scoping a skill to specific files",

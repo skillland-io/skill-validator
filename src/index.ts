@@ -31,13 +31,11 @@ export const GRADE_BANDS: [Grade, number][] = [
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const XML_TAG_RE = /<\/?[a-zA-Z][\w-]*(\s[^>]*)?>/;
 // Any "when" clause counts, so "WHEN: ...", "Applies when ..." and "Use <name> when ..." pass.
-const TRIGGER_RE = /\b(use (it |this |this skill |only |also )?(when|whenever|for|to|before|after|if)|used (when|whenever|for|to|before|after|if)|when(ever)?|triggers?(:| on| when| include| phrases?)|invoke (it )?when|(load|apply|applies|activate|invoke) (it |this skill )?(when|for|if))\b/i;
+const TRIGGER_RE = /\b(use (it |this |this skill |only |also )?(when|whenever|for|to|before|after|if)|used (when|whenever|for|to|before|after|if)|when(ever)?|triggers?( on| when| include| phrases?)|invoke (it )?when|(load|apply|applies|activate|invoke) (it |this skill )?(when|for|if))\b|\btriggers?:/i;
 const PERSON_RE = /^\s*(you are|you can|you will|i help|i can|i am|i will|this skill helps you)\b/i;
 const VAGUE_RE = /\b(helps? (you )?with|handles|manages|deals with|assists with|various tasks|tasks or workflows)\b/i;
-const DRIVE_PATH_RE = /(?:^|[\s`"'(])[A-Za-z]:\\[\w.-]/;
-const RELATIVE_BACKSLASH_RE = /(?:^|[\s`"'(])(?:\.{1,2}|[\w-]+)\\[\w-]+(?:\\[\w.-]+)*\.[a-z]{1,5}\b/i;
-/** Cursor's `color` values, from its frontmatter fields table. */
-const CURSOR_COLORS = ["default", "green", "cyan", "blue", "purple", "magenta", "orange", "yellow", "red", "brand"];
+/** A backslash path into a skill's own folders, such as `scripts\\helper.py` or `..\\references\\api.md`. Windows install paths (`C:\\Program Files\\...`) and PowerShell's `.\\file.ps1` are left alone. */
+const RELATIVE_BACKSLASH_RE = /(?:^|[\s`"'(])(?:\.{1,2}\\)?(?:scripts|references|reference|assets|templates|examples|docs|bin|lib|rules)\\(?:[\w.-]+\\)*[\w.-]+\.[a-z]{1,5}\b/i;
 /** How a non-string frontmatter value reads in a finding. */
 function typeName(v: unknown): string {
   if (Array.isArray(v)) return "a list";
@@ -70,6 +68,8 @@ const KNOWN_FIELDS = [
   "paths",
   "shell",
   "globs",
+  "icon",
+  "color",
 ];
 const SHOUT_RE = /\b(MUST|NEVER|ALWAYS)\b/g;
 const GENERIC_FILE_RE = /(^|\/)(file|doc|document|note|notes|page|part|section|ref|untitled|temp|tmp|misc)[-_ ]?\d+\.(md|txt)$/i;
@@ -381,13 +381,9 @@ export function suggestField(key: string): string | undefined {
   return bestDistance <= limit && !tie ? best : undefined;
 }
 
-/** A skill name as Claude Code compares it: case, spacing, invisible characters and dash variants ignored. */
+/** A skill name as compared for duplicates: exact, after Unicode normalization and trimming. Claude Code counts a look-alike letter from another alphabet as a different name. */
 export function nameKey(name: string): string {
-  return name
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63]/g, "-")
-    .replace(/[\s\p{Cf}]/gu, "");
+  return name.normalize("NFC").trim();
 }
 
 export function validateSkill(input: SkillInput): Report {
@@ -506,7 +502,9 @@ export function validateSkill(input: SkillInput): Report {
       }
     });
     if (description) {
-      run("description-no-trigger", () => {
+      // With automatic invocation off, no agent matches on the description, so it needs no trigger.
+      if (fm["disable-model-invocation"] === true) na("description-no-trigger");
+      else run("description-no-trigger", () => {
         if (!TRIGGER_RE.test(description)) add("description-no-trigger", getRule("description-no-trigger").problem, fmLine("description"));
       });
       run("description-person", () => {
@@ -536,14 +534,18 @@ export function validateSkill(input: SkillInput): Report {
         if (description.length < 60) add("description-too-short", `Description is too short (${description.length} characters)`, fmLine("description"));
       });
     }
+    const typos = Object.keys(fm)
+      .map((k) => [k, suggestField(k)] as const)
+      .filter((t): t is readonly [string, string] => t[1] !== undefined);
+    run("misspelled-field", () => {
+      if (typos.length) {
+        add("misspelled-field", `Did you mean ${typos.map(([k, f]) => `\`${f}\` instead of \`${k}\``).join(", ")}?`, fmLine(typos[0]![0]));
+      }
+    });
     run("non-spec-fields", () => {
-      const extra = Object.keys(fm).filter((k) => !SPEC_FIELDS.has(k));
-      if (!extra.length) return;
-      const typos = extra.map((k) => [k, suggestField(k)] as const).filter((t): t is readonly [string, string] => t[1] !== undefined);
-      const hint = typos.length
-        ? `. Did you mean ${typos.map(([k, f]) => `\`${f}\` instead of \`${k}\``).join(", ")}? Claude Code ignores a misspelled field without an error`
-        : "";
-      add("non-spec-fields", `Frontmatter fields outside the spec: ${extra.map((k) => `\`${k}\``).join(", ")}${hint}`, fmLine((typos[0]?.[0] ?? extra[0])!));
+      // Misspelled fields are reported by misspelled-field.
+      const extra = Object.keys(fm).filter((k) => !SPEC_FIELDS.has(k) && !typos.some(([t]) => t === k));
+      if (extra.length) add("non-spec-fields", `Frontmatter fields outside the spec: ${extra.map((k) => `\`${k}\``).join(", ")}`, fmLine(extra[0]!));
     });
     run("metadata-format", () => {
       const m = fm.metadata;
@@ -557,12 +559,12 @@ export function validateSkill(input: SkillInput): Report {
     });
     run("field-value", () => {
       const wrong: [string, string][] = [];
-      for (const key of ["disable-model-invocation", "user-invocable"]) {
+      for (const key of ["disable-model-invocation", "user-invocable", "background"]) {
         const v = fm[key];
         if (v != null && typeof v !== "boolean") wrong.push([key, `\`${key}: ${shown(v)}\` is not true or false`]);
       }
       if (fm.context != null && fm.context !== "fork") wrong.push(["context", `\`context: ${shown(fm.context)}\` is not \`fork\``]);
-      if (fm.color != null && !CURSOR_COLORS.includes(fm.color as string)) wrong.push(["color", `\`color: ${shown(fm.color)}\` is not one of Cursor's colors`]);
+      if (fm.shell != null && fm.shell !== "bash" && fm.shell !== "powershell") wrong.push(["shell", `\`shell: ${shown(fm.shell)}\` is not \`bash\` or \`powershell\``]);
       if (wrong.length) add("field-value", wrong.map(([, m]) => m).join("; "), fmLine(wrong[0]![0]));
     });
     run("non-string-keys", () => {
@@ -610,7 +612,8 @@ export function validateSkill(input: SkillInput): Report {
     run("body-too-many-tokens", () => {
       if (bodyTokens > 5000) add("body-too-many-tokens", `Body is about ${bodyTokens.toLocaleString("en-US")} tokens, over about 5,000`);
     });
-    if (bodyLines <= 250) {
+    // Over 500 lines, body-too-long already says to move detail into reference files.
+    if (bodyLines <= 250 || bodyLines > 500) {
       na("long-body-no-references");
     } else {
       run("long-body-no-references", () => {        // A Markdown link, a path into a bundled folder, or the name of a bundled file all count as pointing to one.
@@ -637,7 +640,7 @@ export function validateSkill(input: SkillInput): Report {
       if (count >= 5) add("shouty-directives", `Body shouts MUST, NEVER or ALWAYS ${count} times`);
     });
     run("windows-paths", () => {
-      const hit = rows.find((r) => RELATIVE_BACKSLASH_RE.test(r.text) || (!r.inFence && DRIVE_PATH_RE.test(r.text)));
+      const hit = rows.find((r) => RELATIVE_BACKSLASH_RE.test(r.text));
       if (hit) add("windows-paths", `Path uses backslashes: "${hit.text.trim().slice(0, 60)}"`, hit.line);
     });
     run("claude-only-placeholders", () => {

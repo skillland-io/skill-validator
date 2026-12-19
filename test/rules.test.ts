@@ -79,9 +79,13 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
   "duplicate-name": {
     fail: [
       { ...skill(), otherSkills: [{ name: NAME, path: "other/pdf-processing" }] },
-      { ...skill(), otherSkills: [{ name: "PDF-Processing", path: "~/.claude/skills/pdf" }] },
+      { ...skill(), otherSkills: [{ name: `${NAME} `, path: "~/.claude/skills/pdf" }] },
     ],
-    pass: [{ ...skill(), otherSkills: [{ name: "pdf-forms", path: "skills/pdf-forms" }] }],
+    pass: [
+      { ...skill(), otherSkills: [{ name: "pdf-forms", path: "skills/pdf-forms" }] },
+      // A look-alike Cyrillic "р" makes a different name in Claude Code.
+      { ...skill(), otherSkills: [{ name: "\u0440df-processing", path: "skills/pdf-cyrillic" }] },
+    ],
   },
   "description-missing": { fail: [`---\nname: ${NAME}\n---\n\n${BODY}`, md({ description: '""' })], pass: [skill()] },
   "description-too-long": { fail: [skill({ description: `Use when parsing PDFs. ${"a".repeat(1100)}` })], pass: [skill()] },
@@ -91,8 +95,16 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
     pass: [skill(), skill({ fm: "compatibility: Requires Python 3.10 and poppler-utils" })],
   },
   "description-no-trigger": {
-    fail: [skill({ description: "Extracts text and tables from PDF files and fills in forms quickly and reliably." })],
-    pass: [skill(), skill({ description: "Extracts text and tables from PDF files. Applies to any request that involves forms or scanned pages, whenever a PDF is shared." })],
+    fail: [
+      skill({ description: "Extracts text and tables from PDF files and fills in forms quickly and reliably." }),
+      skill({ description: "Extracts text and tables from PDF files and fills in forms.", fm: "disable-model-invocation: false" }),
+    ],
+    pass: [
+      skill(),
+      skill({ description: "Extracts text and tables from PDF files. Applies to any request that involves forms or scanned pages, whenever a PDF is shared." }),
+      skill({ description: '"Extracts text and tables from PDF files and fills in forms. Trigger: /pdf or a shared PDF file."' }),
+      skill({ description: "Extracts text and tables from PDF files and fills in forms. Trigger:/pdf" }),
+    ],
   },
   "description-person": {
     fail: [skill({ description: "You are a PDF expert. Use when the user mentions PDF files or forms or scans." })],
@@ -108,7 +120,10 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
   "body-too-many-tokens": { fail: [skill({ body: `${BODY}\n${"word ".repeat(4500)}` })], pass: [skill()] },
   "long-body-no-references": {
     fail: [skill({ body: longBody(260) })],
-    pass: [skill({ body: longBody(260, "Details are in [forms](references/forms.md).") }), skill({ body: longBody(260, "Run scripts/fill_form.py for each form.") })],
+    pass: [
+      skill({ body: longBody(260, "Details are in [forms](references/forms.md).") }),
+      skill({ body: longBody(260, "Run scripts/fill_form.py for each form.") }),
+    ],
   },
   "no-steps": {
     fail: [skill({ body: midBody("```bash\nrun\n```") })],
@@ -119,8 +134,18 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
     pass: [skill({ body: midBody("1. Do this.\n\n```bash\nrun\n```") }), skill({ body: midBody("1. Do this.\n\n## Examples\n\nInput and output.") })],
   },
   "windows-paths": {
-    fail: [skill({ body: withText("Run `scripts\\fill_form.py` on the file.") }), skill({ body: withText("Open C:\\Users\\me\\file.pdf first.") })],
-    pass: [skill(), skill({ body: withText("Run `scripts/fill_form.py` on the file.") })],
+    fail: [
+      skill({ body: withText("Run `scripts\\fill_form.py` on the file.") }),
+      skill({ body: withText("Read ..\\references\\forms.md first.") }),
+      skill({ body: withText("```powershell\npython scripts\\fill_form.py form.pdf\n```") }),
+    ],
+    pass: [
+      skill(),
+      skill({ body: withText("Run `scripts/fill_form.py` on the file.") }),
+      skill({ body: withText("Open C:\\Users\\me\\file.pdf first.") }),
+      skill({ body: withText("It installs to `C:\\Program Files\\Acme\\acme.exe` on Windows.") }),
+      skill({ body: withText("```powershell\nInvoke-Pester -Output Detailed .\\Get-Greeting.Tests.ps1\n```") }),
+    ],
   },
   "time-sensitive": {
     fail: [skill({ body: withText("As of November 2026 the API returns JSON.") }), skill({ body: withText("This flag was recently added.") })],
@@ -179,8 +204,12 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
     pass: [skill({ fm: "allowed-tools: Bash(git diff *) Bash(git log *) Read" }), skill()],
   },
   "non-spec-fields": {
-    fail: [skill({ fm: "argument-hint: [pr-number]" }), skill({ fm: "allowed_tools: Read" })],
+    fail: [skill({ fm: "argument-hint: [pr-number]" }), skill({ fm: "version: 1.0.0" })],
     pass: [skill(), skill({ fm: "license: MIT\ncompatibility: Requires git\nmetadata:\n  author: acme" })],
+  },
+  "misspelled-field": {
+    fail: [skill({ fm: "allowed_tools: Read" }), skill({ fm: "allowedTools: Read" }), skill({ fm: "disable_model_invocation: true" })],
+    pass: [skill(), skill({ fm: "allowed-tools: Read\nargument-hint: [file]" }), skill({ fm: "description_zh: 提取 PDF 文本" }), skill({ fm: "icon: beaker\ncolor: green" })],
   },
   "field-type": {
     fail: [
@@ -217,12 +246,16 @@ const CASES: Record<string, { fail: Case[]; pass: Case[] }> = {
       skill({ fm: "user-invocable: 0" }),
       skill({ fm: "context: forked" }),
       skill({ fm: "context: true" }),
-      skill({ fm: "color: pink" }),
+      skill({ fm: "background: maybe" }),
+      skill({ fm: "shell: zsh" }),
     ],
     pass: [
       skill(),
       skill({ fm: "disable-model-invocation: true\nuser-invocable: false\ncontext: fork\nagent: Explore\ncolor: brand" }),
       skill({ fm: "disable-model-invocation: false\nuser-invocable: true\ncolor: green" }),
+      // Cursor falls back to its default badge for an unknown color.
+      skill({ fm: "color: pink" }),
+      skill({ fm: "context: fork\nbackground: false\nshell: powershell" }),
       skill({ fm: "context:" }),
     ],
   },
