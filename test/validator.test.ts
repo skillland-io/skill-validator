@@ -147,6 +147,12 @@ describe("validateSkill", () => {
     expect(ids("---\nname: empty\ndescription: Does nothing at all for anybody, ever. Use when you want nothing.\n---\n")).toContain("body-empty");
   });
 
+  it("counts words in Han-script body text without requiring spaces", () => {
+    const head = "---\nname: sort-cities\ndescription: Sorts city names by pinyin. Use when asked for a sorted city list.\n---\n";
+    expect(ids(head + "读取用户提供的城市列表。删除重复的城市名称。按拼音顺序排序，每行输出一个城市名称。")).not.toContain("body-empty");
+    expect(ids(head + "北京")).toContain("body-empty");
+  });
+
   it("finds windows paths and dated wording with line numbers", () => {
     const md = `${GOOD}\nRun scripts\\helper.py first.\nAs of 2025 this works.\n`;
     const report = validateSkill({ skillMd: md });

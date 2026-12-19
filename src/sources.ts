@@ -415,11 +415,6 @@ export const S = {
     `${CODEX}#where-codex-loads-local-skills`,
     "If two skills share the same `name`, Codex doesn't merge them; both can appear in skill selectors.",
   ),
-  codexFrontLoad: src(
-    "OpenAI: build skills",
-    `${CODEX}#how-chatgpt-and-codex-use-skills`,
-    "Because implicit matching depends on `description`, write concise descriptions with clear scope and boundaries. Front-load the key use case and trigger words so a host can still match the skill if descriptions are shortened.",
-  ),
   codexWhenSkip: src(
     "OpenAI: build skills, skill descriptions in Codex CLI",
     `${CODEX}#skill-descriptions-in-codex-cli`,

@@ -16,6 +16,8 @@ Scoring change: one new rule, and four rules flag fewer skills. In the stored SK
 - Cursor is now Grok Build, and its docs moved to docs.grok.com/build/agents-window/skills. Rule texts, source labels and links follow. `check --installed` also reads `~/.grok/skills` and `.grok/skills`, where the Grok Build Terminal UI keeps skills.
 - Sources: `description-no-trigger` quotes Codex's "Explain when to use the skill and when to skip it." `description-too-long` no longer says Codex always shortens descriptions: since Codex CLI 0.176.0 the skill list carries names only unless the user turns descriptions on.
 - `icon` and `color` count as known fields, so they get no typo hint.
+- `body-empty` counts words in Han-script instructions without requiring spaces. The three-word minimum is unchanged. Contributed by shiwng (#31).
+- `description-trigger-late` no longer quotes Codex on front-loading trigger words, which its docs dropped. Contributed by shiwng (#32).
 
 ## 0.11.2 (2026-12-14)
 

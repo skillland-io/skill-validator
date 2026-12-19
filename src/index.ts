@@ -593,7 +593,9 @@ export function validateSkill(input: SkillInput): Report {
   const bodyLines = bodyTrim ? bodyTrim.split("\n").length : 0;
   const bodyTokens = tokens(bodyTrim);
   // Words with a letter or digit, so Markdown markers such as "#" or "---" don't count.
-  const bodyWords = bodyTrim.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  const bodyWords = /\p{Script=Han}/u.test(bodyTrim)
+    ? [...new Intl.Segmenter("und", { granularity: "word" }).segment(bodyTrim)].filter((word) => word.isWordLike).length
+    : bodyTrim.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   const rows = proseLines(body, parsed.bodyStartLine);
   const prose = rows.filter((r) => !r.inFence);
   const firstMatch = (re: RegExp, set = prose) => set.find((r) => re.test(r.text.replace(/`[^`\n]*`/g, "")));
