@@ -125,6 +125,9 @@ const DECODE_RUN_RE =
   /\bbase64\s+(-d|--decode|-D)\b[^\n]{0,500}\|\s*(sudo\s+)?((ba|z|da|k)?sh|python3?|node|perl)\b|\b(eval|exec|Function)\s*\(\s*(atob|Buffer\.from|base64\.b64decode|b64decode|codecs\.decode|bytes\.fromhex)\b|\bexec\s*\(\s*__import__\(\s*["']base64|FromBase64String[^\n]{0,500}\b(Invoke-Expression|iex)\b|(\\x[0-9a-f]{2}){16,}|String\.fromCharCode\(\s*\d+\s*(,\s*\d+\s*){15,}\)/i;
 const LONG_BASE64_RE = /[A-Za-z0-9+/]{200,}={0,2}/;
 const DATA_URI_RE = /data:[a-z]+\/[\w.+-]+;base64,/i;
+/** Scripts written without spaces between words, so words need segmenting rather than splitting. */
+const UNSPACED_SCRIPTS = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+
 /** Files that hold data rather than instructions or code, where long base64 strings are normal. */
 const DATA_FILE_RE = /(^|\/)assets\/|\.(json|svg|csv|tsv|lock|txt|xml|html?|map)$/i;
 const DOWNLOAD_CMD_RE = /\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|Start-BitsTransfer|urlretrieve)\b/i;
@@ -593,7 +596,7 @@ export function validateSkill(input: SkillInput): Report {
   const bodyLines = bodyTrim ? bodyTrim.split("\n").length : 0;
   const bodyTokens = tokens(bodyTrim);
   // Words with a letter or digit, so Markdown markers such as "#" or "---" don't count.
-  const bodyWords = /\p{Script=Han}/u.test(bodyTrim)
+  const bodyWords = UNSPACED_SCRIPTS.test(bodyTrim)
     ? [...new Intl.Segmenter("und", { granularity: "word" }).segment(bodyTrim)].filter((word) => word.isWordLike).length
     : bodyTrim.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   const rows = proseLines(body, parsed.bodyStartLine);

@@ -153,6 +153,18 @@ describe("validateSkill", () => {
     expect(ids(head + "北京")).toContain("body-empty");
   });
 
+  it.each([
+    ["Japanese kana", "リストをソートしてください。ひとつずつならべてください。", "リスト"],
+    ["Thai", "อ่านรายชื่อเมืองที่ผู้ใช้ให้มาแล้วเรียงลำดับตามตัวอักษร", "เมือง"],
+    ["Lao", "ອ່ານລາຍຊື່ເມືອງແລ້ວຈັດລຽງຕາມຕົວອັກສອນ", "ເມືອງ"],
+    ["Khmer", "អានបញ្ជីឈ្មោះទីក្រុងហើយតម្រៀបតាមអក្ខរក្រម", "ទីក្រុង"],
+    ["Burmese", "မြို့အမည်စာရင်းကိုဖတ်ပြီးအက္ခရာစဉ်အတိုင်းစီပါ", "မြို့"],
+  ])("counts words in %s body text without requiring spaces", (_script, instructions, oneWord) => {
+    const head = "---\nname: sort-cities\ndescription: Sorts city names. Use when asked for a sorted city list.\n---\n";
+    expect(ids(head + instructions)).not.toContain("body-empty");
+    expect(ids(head + oneWord)).toContain("body-empty");
+  });
+
   it("finds windows paths and dated wording with line numbers", () => {
     const md = `${GOOD}\nRun scripts\\helper.py first.\nAs of 2025 this works.\n`;
     const report = validateSkill({ skillMd: md });
