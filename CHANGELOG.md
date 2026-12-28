@@ -2,6 +2,10 @@
 
 Every release of `@skillland/validator`, newest first, with its release date. A version that changes scores says so on its first line. skillland.io shows this file at [skillland.io/validate/changelog](https://skillland.io/validate/changelog).
 
+## Unreleased
+
+- `body-empty` counts words in Japanese kana, Thai, Lao, Khmer and Burmese instructions without requiring spaces, as it already did for Han script. One-line instructions in these scripts no longer fail as "only 1 word". The three-word minimum is unchanged.
+
 ## 0.12.0 (2026-12-19)
 
 Scoring change: one new rule, and four rules flag fewer skills. In the stored SKILL.md copies of the Skillland index (3,895 skills), 228 skills move up a grade and 16 move down.
